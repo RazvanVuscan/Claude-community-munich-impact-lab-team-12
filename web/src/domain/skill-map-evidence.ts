@@ -1,5 +1,9 @@
+import type { RoleTask } from "./hackathon";
+import type { PracticeTask } from "./learning-path";
 import {
+  SKILL_LEVELS,
   levelIndex,
+  levelOf,
   type Evidence,
   type FieldId,
   type FieldOnMap,
@@ -80,6 +84,41 @@ export function keptInterviewLevel(maps: ParticipantMaps, fieldId: FieldId): boo
   if (!onMap || onMap.basis !== "interview") return false;
   const hasWorkEvidence = onMap.evidence.some((e) => e.source !== "interview");
   return hasWorkEvidence && !maps.pendingCorrections.some((c) => c.fieldId === fieldId);
+}
+
+/**
+ * The level a piece of work shows on a field, until Claude assesses the work
+ * itself: one level above where the field stands, at most "strong". The seed
+ * data follows the same rule.
+ */
+export function levelShownByWork(maps: ParticipantMaps, fieldId: FieldId): SkillLevel {
+  return SKILL_LEVELS[Math.min(levelIndex(levelOf(maps.current, fieldId)) + 1, SKILL_LEVELS.length - 1)];
+}
+
+/**
+ * Adds a handed-in role task to the map: one piece of evidence on exactly the
+ * fields the task targets, so the map never claims more than the task shows.
+ * `shownLevel` replaces the default rule where the level is known, as in the
+ * seeded level corrections.
+ */
+export function withHandedInTask(
+  maps: ParticipantMaps,
+  task: RoleTask,
+  at: string,
+  shownLevel: (fieldId: FieldId) => SkillLevel | undefined = () => undefined,
+): ParticipantMaps {
+  let result = maps;
+  for (const fieldId of task.fieldIds) {
+    const handedIn: Evidence = { source: "hackathon", text: `Handed in "${task.title}" in the hackathon: ${task.expectedResult.toLowerCase()}.`, at };
+    result = withWorkEvidence(result, fieldId, handedIn, shownLevel(fieldId) ?? levelShownByWork(result, fieldId));
+  }
+  return result;
+}
+
+/** Adds a finished practice task to the map: one piece of evidence on the field it targets. */
+export function withFinishedPractice(maps: ParticipantMaps, task: PracticeTask, at: string): ParticipantMaps {
+  const finished: Evidence = { source: "practice", text: `Finished the practice task "${task.title}".`, at };
+  return withWorkEvidence(maps, task.fieldId, finished, levelShownByWork(maps, task.fieldId));
 }
 
 function withoutCorrection(maps: ParticipantMaps, fieldId: FieldId): LevelCorrection[] {

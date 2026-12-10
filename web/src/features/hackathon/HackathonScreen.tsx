@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { ClaudeChat } from "@/components/ClaudeChat";
 import { Button, Card, PageHeader, StatusPill, StubNote } from "@/components/ui";
+import { fieldById } from "@/data/fields";
 import { HACKATHON } from "@/data/hackathon";
 import { TEAM, roleById } from "@/data/team";
 import { promptCount, runOf, withRun, type RoleTask, type TaskRun } from "@/domain/hackathon";
@@ -10,7 +11,7 @@ import { statusAfterActivity } from "@/domain/work-status";
 import type { Participant } from "@/domain/team";
 import { ACTIVE_TEMPLATE_ID, templateById, TEMPLATES } from "@/features/templates/catalogue";
 import type { HackathonTemplate } from "@/features/templates/types";
-import { useSlice, useViewer } from "@/state/store";
+import { updateState, useSlice, useViewer } from "@/state/store";
 import {
   DAY_BLOCKS,
   DAY_CYCLES,
@@ -23,6 +24,7 @@ import {
   type DayCycle,
 } from "./day-structure";
 import { dayTask } from "./day-tasks";
+import { handInRoleTask } from "./hand-in";
 import { taskMockReply, taskSystemPrompt } from "./prompts";
 
 const TEMPLATE: HackathonTemplate = templateById(ACTIVE_TEMPLATE_ID) ?? TEMPLATES[0];
@@ -49,8 +51,9 @@ export function HackathonScreen() {
         </div>
       </div>
       <StubNote>
-        The day runs the same for every template; only the project slice changes. Still to build: the quiz, moving the team from cycle to
-        cycle on the clock, logging sync decisions, and writing hackathon evidence to the skill map.
+        The day runs the same for every template; only the project slice changes. Handing in a task adds evidence to
+        your skill map. Still to build: the quiz, moving the team from cycle to cycle on the clock, logging sync
+        decisions, and seeing teammates&apos; handed-in work.
       </StubNote>
     </>
   );
@@ -192,6 +195,9 @@ function MyTask({ participant, task, cycle }: { participant: Participant; task: 
   const saveRun = (change: Partial<TaskRun>) =>
     update((slice) => withRun(slice, { ...runOf(slice, task.id, participant.id), ...change }));
   const lastReply = [...run.messages].reverse().find((m) => m.role === "assistant");
+  const handIn = (output: string) =>
+    updateState((current) => handInRoleTask(current, participant.id, task, output, new Date().toISOString()));
+  const fieldLabels = task.fieldIds.map((id) => fieldById(id)?.label).join(", ");
 
   return (
     <Card title={cycle.mode === "together" ? `Your turn at the shared session as ${role?.label}` : `Your task as ${role?.label}`}>
@@ -210,14 +216,15 @@ function MyTask({ participant, task, cycle }: { participant: Participant; task: 
         mockReply={() => taskMockReply(task)}
         placeholder="Brief Claude on your task"
       />
-      <div className="mt-4">
-        <Button
-          variant="secondary"
-          disabled={!lastReply || run.status === "done"}
-          onClick={() => saveRun({ status: "done", output: lastReply?.content ?? null })}
-        >
+      <div className="mt-4 flex flex-wrap items-center gap-3">
+        <Button variant="secondary" disabled={!lastReply || run.status === "done"} onClick={() => lastReply && handIn(lastReply.content)}>
           Hand in the last reply as your result
         </Button>
+        <span className="text-sm text-stone-600">
+          {run.status === "done"
+            ? `Handed in. Your skill map has new evidence on: ${fieldLabels}.`
+            : `Handing in adds evidence to your skill map on: ${fieldLabels}.`}
+        </span>
       </div>
     </Card>
   );

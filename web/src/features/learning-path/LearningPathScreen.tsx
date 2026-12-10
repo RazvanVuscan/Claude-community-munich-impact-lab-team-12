@@ -1,11 +1,12 @@
 "use client";
 
-import { Card, PageHeader, StatusPill, StubNote } from "@/components/ui";
+import { Button, Card, PageHeader, StatusPill, StubNote } from "@/components/ui";
 import { participantScreen } from "@/components/participantScreen";
 import { fieldById } from "@/data/fields";
 import { completionPercent } from "@/domain/learning-path";
 import type { Participant } from "@/domain/team";
-import { useSlice } from "@/state/store";
+import { updateState, useSlice } from "@/state/store";
+import { finishPracticeTask } from "./finish-practice";
 
 export const LearningPathScreen = participantScreen(LearningPath);
 
@@ -13,6 +14,8 @@ function LearningPath({ participant }: { participant: Participant }) {
   const [path] = useSlice("learningPath");
   const tasks = path.byParticipant[participant.id] ?? [];
   const challengeText = (id: string | null) => path.sprintChallenges.find((c) => c.id === id)?.text;
+  const finish = (taskId: string) =>
+    updateState((current) => finishPracticeTask(current, participant.id, taskId, new Date().toISOString()));
 
   return (
     <>
@@ -47,13 +50,24 @@ function LearningPath({ participant }: { participant: Participant }) {
                   {task.feedback}
                 </p>
               ) : null}
+              {task.status !== "done" ? (
+                <div className="mt-3 flex flex-wrap items-center gap-3">
+                  <Button variant="secondary" onClick={() => finish(task.id)}>
+                    Mark as done
+                  </Button>
+                  <span className="text-sm text-stone-600">
+                    Adds evidence to {fieldById(task.fieldId)?.label} on your skill map.
+                  </span>
+                </div>
+              ) : null}
             </Card>
           ))}
         </div>
       )}
       <StubNote>
-        The tasks come from seeded data. Still to build: collecting the sprint challenges, generating the path from
-        the open fields of the map, submitting practice and getting feedback from Claude.
+        The tasks come from seeded data, and finishing one adds evidence to your skill map. Still to build: collecting
+        the sprint challenges, generating the path from the open fields of the map, submitting practice and getting
+        feedback from Claude.
       </StubNote>
     </>
   );
