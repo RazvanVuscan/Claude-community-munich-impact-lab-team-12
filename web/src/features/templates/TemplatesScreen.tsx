@@ -1,10 +1,10 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { canView } from "@/app/navigation";
 import { PageHeader, StubNote } from "@/components/ui";
 import { SKILL_AREAS } from "@/data/fields";
 import { TEAM } from "@/data/team";
+import { canSeeTeamResults } from "@/domain/visibility";
 import { useSlice, useViewer } from "@/state/store";
 import { ACTIVE_TEMPLATE_ID, TEMPLATES } from "./catalogue";
 import { CoverageTable } from "./CoverageTable";
@@ -20,13 +20,14 @@ const ROWS: TemplateRow[] = TEMPLATES.map((template) => ({ template, focus: temp
  * shows which skill map areas it trains, worked out from the role pieces.
  *
  * The shortlist is built from every entry map, private ones included, so it is
- * a team-level result: it follows the visibility of the team results screen.
+ * a team-level result, and the visibility policy shows it only to those who see
+ * team-level results.
  */
 export function TemplatesScreen() {
   const [areaId, setAreaId] = useState<string | null>(null);
   const [skillMaps] = useSlice("skillMaps");
   const { viewer } = useViewer();
-  const seesTeamResults = canView("/team", viewer.kind);
+  const seesTeamResults = canSeeTeamResults(viewer);
   const picks = useMemo(() => {
     if (!seesTeamResults) return null;
     const entryMaps = Object.fromEntries(TEAM.participants.map((p) => [p.id, skillMaps.byParticipant[p.id]?.entry ?? null]));

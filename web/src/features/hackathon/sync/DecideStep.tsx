@@ -3,6 +3,7 @@
 import { Button, Card } from "@/components/ui";
 import { TEAM, roleOf } from "@/data/team";
 import { withDecision, withMerge, type SyncRecord, type SyncState, type Verdict } from "@/domain/sync";
+import { canApproveMerge } from "@/domain/visibility";
 import { personName, VERDICT_LABEL } from "./model";
 import { mergeDraft } from "./seed";
 
@@ -89,10 +90,10 @@ export function DecideStep({
                       <p className="font-medium text-ink">Merged into the shared build, approved by {personName(decision.approverId)}.</p>
                     ) : (
                       <span className="inline-flex flex-wrap items-center gap-2">
-                        <Button disabled={viewerId !== decision.approverId} onClick={() => approveMerge(shown.participantId, shown.output)}>
+                        <Button disabled={!canApproveMerge(viewerId, decision.approverId)} onClick={() => approveMerge(shown.participantId, shown.output)}>
                           Approve merge as {personName(decision.approverId)}
                         </Button>
-                        {viewerId !== decision.approverId ? (
+                        {!canApproveMerge(viewerId, decision.approverId) ? (
                           <span className="text-xs text-ink-muted">Only the approver can approve. Switch to {personName(decision.approverId)}&apos;s view.</span>
                         ) : null}
                       </span>
