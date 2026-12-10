@@ -18,7 +18,7 @@ So the first task of the entry interview and the first task of the hackathon cyc
 
 ## Entry interview
 
-- [ ] Turn the transcript into the entry skill map with `askClaudeJson`. Done when finishing the interview fills `skillMaps.byParticipant[id].entry` and `current` with the same levels and one piece of evidence per field mentioned, every level resting on the interview, the levels match what was said, and lower work evidence on one of those fields afterwards raises a level correction. The interview also has to produce the participant's entry summary (one sentence and two figures, seeded today in `data/seed-entry-summaries.ts`); until it does, a live interview shows the seeded profile on the "Before" map. Work handed in before the interview is already on `current`, so the interview has to keep that evidence when it writes the baseline.
+- [ ] Turn the transcript into the entry skill map with `askClaudeJson`, passing the result to `finishEntryInterview()` as its `baseline`. Done when finishing the interview fills `skillMaps.byParticipant[id].entry` and `current` with the same levels and one piece of evidence per field mentioned, every level resting on the interview, the levels match what was said, and lower work evidence on one of those fields afterwards raises a level correction. The interview also has to produce the participant's entry summary (one sentence and two figures, seeded today in `data/seed-entry-summaries.ts`); until it does, a live interview shows the seeded profile on the "Before" map. Work handed in before the interview is already on `current`, so the interview has to keep that evidence when it writes the baseline.
 - [ ] End the interview on its own once Claude has enough. Done when Claude closes the conversation after it has covered every area of the map, and the "Finish interview" button is gone.
 
 ## Hackathon cycle
@@ -51,7 +51,7 @@ So the first task of the entry interview and the first task of the hackathon cyc
 ## Learning path
 
 - [ ] Collect the team's current sprint challenges. Done when a participant can enter and edit them, the text box has the button for speaking instead of typing, and they appear in `learningPath.sprintChallenges`.
-- [ ] Generate the practice tasks. Done when the path is built from the fields at level `open` and the sprint challenges, the way the seed data is, and every task names both.
+- [ ] Generate the practice tasks. Done when the path is built from the fields at level `open` and the sprint challenges through `buildLearningPath()`, the way the seed replay builds it, and every task names both.
 - [ ] Let a participant submit practice and get feedback from Claude. Done when the submission and Claude's feedback are stored on the task and only that participant sees them, and the submission box has the button for speaking instead of typing. Submitting finishes the task through `finishPracticeTask()`, which replaces the "Mark as done" button.
 - [x] Write practice evidence to the skill map. Done when a finished practice task adds evidence to its field with `withEvidenceFromWork` (through `finishPracticeTask()` in `domain/team-work/`), at the level the practice showed.
 - [ ] Follow accepted level corrections. Done when accepting a correction that takes a field back to `open` adds a practice task for that field to the path, and the path never targets a field whose correction still waits for an answer.
