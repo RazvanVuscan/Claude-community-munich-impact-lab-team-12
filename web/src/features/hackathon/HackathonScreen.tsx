@@ -2,13 +2,15 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { claudeReplies } from "@/client/claude";
 import { ClaudeChat } from "@/components/ClaudeChat";
 import { Button, Card, StatusPill, StubNote } from "@/components/ui";
+import { useConversation } from "@/components/useConversation";
 import { fieldById } from "@/data/fields";
 import { HACKATHON } from "@/data/hackathon";
 import { roleById } from "@/data/team";
-import { runOf, withRun, type RoleTask, type TaskRun } from "@/domain/hackathon";
-import { statusAfterActivity } from "@/domain/work-status";
+import { withConversationChange } from "@/domain/conversation";
+import { runOf, withRun, type RoleTask } from "@/domain/hackathon";
 import type { Participant } from "@/domain/team";
 import { updateState, useSlice, useViewer } from "@/state/store";
 import {
@@ -174,9 +176,14 @@ function MyTask({ participant, task, cycle }: { participant: Participant; task: 
   const [hackathon, update] = useSlice("hackathon");
   const run = runOf(hackathon, task.id, participant.id);
   const role = roleById(participant.roleId);
-  const saveRun = (change: Partial<TaskRun>) =>
-    update((slice) => withRun(slice, { ...runOf(slice, task.id, participant.id), ...change }));
+  const chat = useConversation({
+    messages: run.messages,
+    update: (change) => update((slice) => withRun(slice, withConversationChange(runOf(slice, task.id, participant.id), change))),
+    source: claudeReplies(taskSystemPrompt(participant, role, task), () => taskMockReply(task)),
+  });
   const lastReply = [...run.messages].reverse().find((m) => m.role === "assistant");
+  // While a reply streams, the last reply is about to be replaced by a newer one, so it cannot be handed in.
+  const replying = chat.pending !== null;
   const handIn = (output: string) =>
     updateState((current) => handInRoleTask(current, participant.id, task, output, new Date().toISOString()));
   const fieldLabels = task.fieldIds.map((id) => fieldById(id)?.label).join(", ");
@@ -191,21 +198,21 @@ function MyTask({ participant, task, cycle }: { participant: Participant; task: 
         </div>
         <StatusPill status={run.status} />
       </div>
-      <ClaudeChat
-        system={taskSystemPrompt(participant, role, task)}
-        messages={run.messages}
-        onMessagesChange={(messages) => saveRun({ messages, status: statusAfterActivity(run.status) })}
-        mockReply={() => taskMockReply(task)}
-        placeholder="Brief Claude on your task"
-      />
+      <ClaudeChat chat={chat} placeholder="Brief Claude on your task" />
       <div className="mt-4 flex flex-wrap items-center gap-3">
-        <Button variant="secondary" disabled={!lastReply || run.status === "done"} onClick={() => lastReply && handIn(lastReply.content)}>
+        <Button
+          variant="secondary"
+          disabled={!lastReply || replying || run.status === "done"}
+          onClick={() => lastReply && handIn(lastReply.content)}
+        >
           Hand in the last reply as your result
         </Button>
         <span className="text-[13px] leading-[18px] text-ink-muted">
           {run.status === "done"
             ? `Handed in. Your skill map has new evidence on: ${fieldLabels}.`
-            : `Handing in adds evidence to your skill map on: ${fieldLabels}.`}
+            : replying
+              ? "Claude is still replying. Hand in once the reply is complete."
+              : `Handing in adds evidence to your skill map on: ${fieldLabels}.`}
         </span>
       </div>
     </Card>
