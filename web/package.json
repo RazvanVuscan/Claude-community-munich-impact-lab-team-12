@@ -6,7 +6,12 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "check:size": "node scripts/check-file-size.mjs",
+    "check:glossary": "node scripts/check-glossary.mjs",
+    "check": "npm run lint && npm run typecheck && npm test && npm run check:size && npm run check:glossary && npm run build"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.19.0",
@@ -23,6 +28,7 @@
     "eslint": "^10",
     "eslint-config-next": "16.5.1",
     "tailwindcss": "4.3.3",
-    "typescript": "^5"
+    "typescript": "^5",
+    "vitest": "^4.1.12"
   }
 }

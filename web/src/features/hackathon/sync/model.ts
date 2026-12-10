@@ -3,8 +3,9 @@ import { runOf } from "@/domain/hackathon";
 import type { NextTask, ShownResult, SyncKind, SyncRecord, Verdict } from "@/domain/sync";
 import type { ParticipantId, RoleId } from "@/domain/team";
 import { TEAM, participantById, roleById } from "@/data/team";
-import { DAY_CYCLES, PROJECT_STEP_LABELS, type DayCycle } from "../day-structure";
-import { ACTIVE_TEMPLATE, dayTask } from "../day-tasks";
+import { PROJECT_STEP_LABELS } from "@/data/hackathon-day";
+import { HACKATHON_PLAN } from "@/data/hackathon-plan";
+import type { DayCycle } from "@/domain/hackathon-day";
 import { seededConnect, seededShow } from "./seed";
 
 /**
@@ -51,12 +52,13 @@ export function cycleTitle(cycle: DayCycle): string {
   return `${PROJECT_STEP_LABELS[cycle.step]}: ${cycle.unit.title}`;
 }
 
+/** Where a cycle sits in the day, counting from 0; the plan settles unknown ids. */
 export function cycleIndexOf(cycleId: string): number {
-  return Math.max(0, DAY_CYCLES.findIndex((c) => c.id === cycleId));
+  return HACKATHON_PLAN.cycle(cycleId).number - 1;
 }
 
 export function nextCycleOf(cycleId: string): DayCycle | null {
-  return DAY_CYCLES[cycleIndexOf(cycleId) + 1] ?? null;
+  return HACKATHON_PLAN.next(HACKATHON_PLAN.cycle(cycleId));
 }
 
 export function personName(id: ParticipantId): string {
@@ -86,7 +88,7 @@ function firstSentence(text: string): string {
  */
 export function shownResults(hackathon: HackathonState, cycle: DayCycle): ShownResult[] {
   return TEAM.participants.map((participant): ShownResult => {
-    const task = dayTask(ACTIVE_TEMPLATE, cycle, participant.roleId);
+    const task = HACKATHON_PLAN.roleTask(cycle, participant.roleId);
     const run = runOf(hackathon, task.id, participant.id);
     if (!run.output) {
       return { participantId: participant.id, taskId: task.id, ...seededShow(participant.roleId, task), correctedClaude: false, seeded: true };
@@ -159,7 +161,7 @@ export function generateNextTasks(record: SyncRecord): NextTask[] {
       const other = conflict.roleIds.find((r) => r !== role.id) ?? role.id;
       items.push(`Resolve with ${roleLabel(other)}: ${conflict.text}`);
     }
-    const slice = next ? dayTask(ACTIVE_TEMPLATE, next, role.id) : null;
+    const slice = next ? HACKATHON_PLAN.roleTask(next, role.id) : null;
     if (slice) items.push(`Next slice: ${slice.title}. ${slice.brief}`);
     if (!next && record.kind === "dry-run") items.push("Rehearse your 45 seconds of the final demo.");
     const done = slice

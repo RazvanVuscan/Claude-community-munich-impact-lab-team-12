@@ -1,9 +1,11 @@
 import type { ParticipantId, RoleId } from "./team";
 
 /**
- * The sync: the ten-minute integration session between two hackathon cycles,
- * and the shared build it fills. Types and pure state changes only; what the
- * sync shows and generates lives in `features/hackathon/sync/`.
+ * The sync: the ten-minute session between two hackathon cycles,
+ * and the shared build it fills. Types and the pure changes to the sync slice,
+ * with their guards. Changes that reach into other slices, such as closing a
+ * sync, are in `domain/team-work/`; what the sync shows and generates lives in
+ * `features/hackathon/sync/`.
  */
 
 /**
@@ -105,6 +107,9 @@ export interface SyncState {
   sharedBuild: BuildEntry[];
 }
 
+/** A team before its first sync: no records and an empty shared build. */
+export const EMPTY_SYNC: SyncState = { records: {}, sharedBuild: [] };
+
 /** Changes one sync record; screens get it bound to the record they show. */
 export type ChangeRecord = (change: (record: SyncRecord) => SyncRecord) => void;
 
@@ -112,10 +117,17 @@ function withoutBuildEntry(build: BuildEntry[], cycleId: string, participantId: 
   return build.filter((e) => !(e.cycleId === cycleId && e.participantId === participantId));
 }
 
+/** The sync for a cycle while it can still change; a closed sync is the record of what was decided. */
+export function openRecord(sync: SyncState, cycleId: string): SyncRecord | null {
+  const record = sync.records[cycleId];
+  return record && !record.closedAt ? record : null;
+}
+
 /**
- * Records a verdict or approver change. Any change takes the result back out
- * of the shared build, because the build holds approved results only and the
- * approval was for the old decision.
+ * Records a verdict or approver change on a result shown in the sync. Any
+ * change takes the result back out of the shared build, because the build
+ * holds approved results only and the approval was for the old decision. Only
+ * an accepted result has an approver, and nobody approves their own result.
  */
 export function withDecision(
   sync: SyncState,
@@ -124,8 +136,9 @@ export function withDecision(
   change: { verdict: Verdict; approverId: ParticipantId | null },
   at: string,
 ): SyncState {
-  const record = sync.records[cycleId];
-  if (!record) return sync;
+  const record = openRecord(sync, cycleId);
+  if (!record || !record.shown.some((s) => s.participantId === participantId)) return sync;
+  if (change.approverId === participantId || (change.verdict !== "accepted" && change.approverId)) return sync;
   const decision: Decision = { participantId, ...change, mergedAt: null, decidedAt: at };
   const entry: DecisionLogEntry = { at, participantId, ...change, merged: false };
   return {
@@ -137,14 +150,19 @@ export function withDecision(
   };
 }
 
-/** The approver approves Claude's merge draft: only this adds a result to the shared build. */
-export function withMerge(sync: SyncState, cycleId: string, participantId: ParticipantId, text: string, at: string): SyncState {
-  const record = sync.records[cycleId];
+/**
+ * The approver approves Claude's merge draft: only this adds a result to the
+ * shared build, and only the approver the team named can do it, once. The
+ * build takes the result as it was shown in the sync.
+ */
+export function withMerge(sync: SyncState, cycleId: string, participantId: ParticipantId, approverId: ParticipantId, at: string): SyncState {
+  const record = openRecord(sync, cycleId);
   const decision = record?.decisions[participantId];
-  if (!record || decision?.verdict !== "accepted" || !decision.approverId || decision.mergedAt) return sync;
+  const shown = record?.shown.find((s) => s.participantId === participantId);
+  if (!record || !shown || decision?.verdict !== "accepted" || decision.approverId !== approverId || decision.mergedAt) return sync;
   const merged: Decision = { ...decision, mergedAt: at };
-  const entry: DecisionLogEntry = { at, participantId, verdict: "accepted", approverId: decision.approverId, merged: true };
-  const buildEntry: BuildEntry = { cycleId, participantId, text, approverId: decision.approverId, mergedAt: at };
+  const entry: DecisionLogEntry = { at, participantId, verdict: "accepted", approverId, merged: true };
+  const buildEntry: BuildEntry = { cycleId, participantId, text: shown.output, approverId, mergedAt: at };
   return {
     records: {
       ...sync.records,

@@ -1,8 +1,9 @@
 import { Card } from "@/components/ui";
+import { DAY_CYCLES } from "@/data/hackathon-day";
 import { roleById } from "@/data/team";
 import { DayTimeline } from "./DayTimeline";
 import { isFocus, type TemplateFocus } from "./learning-areas";
-import type { Difficulty, HackathonTemplate } from "./types";
+import type { Difficulty, HackathonTemplate } from "@/domain/template";
 
 /** Difficulty reads as a trail grade, one to three marks plus the word, never as a traffic-light colour. */
 const GRADE: Record<Difficulty, number> = { Starter: 1, Intermediate: 2, Advanced: 3 };
@@ -33,7 +34,7 @@ export function TemplateCard({ template, focus, active }: { template: HackathonT
       <div className="flex flex-wrap items-center gap-2 text-xs font-medium">
         <Grade difficulty={template.difficulty} />
         <span className="font-mono text-ink-muted">
-          Full day, {template.cycles} cycles, 09:00 to 17:00
+          Full day, {DAY_CYCLES.length} cycles, 09:00 to 17:00
         </span>
         {active ? <span className="ml-auto rounded-full bg-signal px-2 py-0.5 font-semibold text-on-signal">Playing today</span> : null}
       </div>

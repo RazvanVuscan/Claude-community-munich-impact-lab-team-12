@@ -25,7 +25,7 @@ import {
  * Both rules read the level from `current`, so the entry interview has to fill
  * `current` as well as `entry`.
  */
-export function withWorkEvidence(
+function withWorkEvidence(
   maps: ParticipantMaps,
   fieldId: FieldId,
   evidence: Evidence,
@@ -86,19 +86,42 @@ export function keptInterviewLevel(maps: ParticipantMaps, fieldId: FieldId): boo
   return hasWorkEvidence && !maps.pendingCorrections.some((c) => c.fieldId === fieldId);
 }
 
+/** One piece of evidence from work, on one field. */
+export interface WorkPiece {
+  fieldId: FieldId;
+  evidence: Evidence;
+  /**
+   * The level the work showed, where it is known, as in the seeded level
+   * corrections. Without it the levelling rule below applies.
+   */
+  shownLevel?: SkillLevel;
+}
+
 /**
- * The level a piece of work shows on a field, until Claude assesses the work
- * itself: one level above where the field stands, at most "strong". The seed
- * data follows the same rule.
+ * Adds the evidence from one piece of work to a map: a handed-in role task, a
+ * finished practice task or a closed sync. This is the one levelling rule for
+ * work until Claude assesses the work itself: the work shows each field one
+ * level above where it stood before this work, at most "strong". The level is
+ * read from the map as it was handed in, so one piece of work moves a field at
+ * most one level, however many pieces of evidence it adds there, and on its
+ * own never lowers one. The seed data follows the same rule.
  */
-export function levelShownByWork(maps: ParticipantMaps, fieldId: FieldId): SkillLevel {
-  return SKILL_LEVELS[Math.min(levelIndex(levelOf(maps.current, fieldId)) + 1, SKILL_LEVELS.length - 1)];
+export function withEvidenceFromWork(maps: ParticipantMaps, pieces: WorkPiece[]): ParticipantMaps {
+  const before = maps.current;
+  return pieces.reduce(
+    (result, piece) => withWorkEvidence(result, piece.fieldId, piece.evidence, piece.shownLevel ?? oneLevelAbove(levelOf(before, piece.fieldId))),
+    maps,
+  );
+}
+
+function oneLevelAbove(level: SkillLevel): SkillLevel {
+  return SKILL_LEVELS[Math.min(levelIndex(level) + 1, SKILL_LEVELS.length - 1)];
 }
 
 /**
  * Adds a handed-in role task to the map: one piece of evidence on exactly the
  * fields the task targets, so the map never claims more than the task shows.
- * `shownLevel` replaces the default rule where the level is known, as in the
+ * `shownLevel` replaces the levelling rule where the level is known, as in the
  * seeded level corrections.
  */
 export function withHandedInTask(
@@ -107,18 +130,17 @@ export function withHandedInTask(
   at: string,
   shownLevel: (fieldId: FieldId) => SkillLevel | undefined = () => undefined,
 ): ParticipantMaps {
-  let result = maps;
-  for (const fieldId of task.fieldIds) {
-    const handedIn: Evidence = { source: "hackathon", text: `Handed in "${task.title}" in the hackathon: ${task.expectedResult.toLowerCase()}.`, at };
-    result = withWorkEvidence(result, fieldId, handedIn, shownLevel(fieldId) ?? levelShownByWork(result, fieldId));
-  }
-  return result;
+  const text = `Handed in "${task.title}" in the hackathon: ${task.expectedResult.toLowerCase()}.`;
+  return withEvidenceFromWork(
+    maps,
+    task.fieldIds.map((fieldId) => ({ fieldId, evidence: { source: "hackathon", text, at }, shownLevel: shownLevel(fieldId) })),
+  );
 }
 
 /** Adds a finished practice task to the map: one piece of evidence on the field it targets. */
 export function withFinishedPractice(maps: ParticipantMaps, task: PracticeTask, at: string): ParticipantMaps {
-  const finished: Evidence = { source: "practice", text: `Finished the practice task "${task.title}".`, at };
-  return withWorkEvidence(maps, task.fieldId, finished, levelShownByWork(maps, task.fieldId));
+  const evidence: Evidence = { source: "practice", text: `Finished the practice task "${task.title}".`, at };
+  return withEvidenceFromWork(maps, [{ fieldId: task.fieldId, evidence }]);
 }
 
 function withoutCorrection(maps: ParticipantMaps, fieldId: FieldId): LevelCorrection[] {

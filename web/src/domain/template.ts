@@ -1,11 +1,12 @@
-import type { FieldId } from "@/domain/skill-map";
-import type { RoleId } from "@/domain/team";
-import type { TemplateSlices } from "@/features/hackathon/day-structure";
+import type { TemplateSlices } from "./hackathon-day";
+import type { FieldId } from "./skill-map";
+import type { RoleId } from "./team";
 
 /**
  * A template is a challenge the platform offers, ready to run. Like the
  * challenge a team plays today, it is deliberately fun and not taken from the
- * team's backlog, and it gives every real role its own role piece.
+ * team's backlog, and it gives every real role its own role piece. Every
+ * template runs the same fixed day (data/hackathon-day.ts).
  */
 export interface RolePiece {
   roleId: RoleId;
@@ -29,8 +30,6 @@ export interface HackathonTemplate {
   /** What the team shows in its demo at the end. */
   demo: string;
   difficulty: Difficulty;
-  cycles: number;
-  minutes: number;
   /** Which team gets the most out of it, for the facilitator choosing one. */
   bestFor: string;
   pieces: RolePiece[];

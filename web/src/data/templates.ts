@@ -1,23 +1,25 @@
-import { HACKATHON } from "@/data/hackathon";
 import type { Hackathon } from "@/domain/hackathon";
 import type { FieldId } from "@/domain/skill-map";
 import type { RoleId } from "@/domain/team";
-import { DAY_BLOCKS } from "@/features/hackathon/day-structure";
-import { TEMPLATE_SLICES } from "./slices";
-import type { HackathonTemplate, RolePiece } from "./types";
-
-/** Every template runs the same day: six cycles from kickoff to retro. */
-const DAY_CYCLE_COUNT = DAY_BLOCKS.filter((block) => block.kind === "cycle").length;
-const DAY_MINUTES = 8 * 60;
+import type { HackathonTemplate, RolePiece } from "@/domain/template";
+import { HACKATHON } from "./hackathon";
+import { TEMPLATE_SLICES } from "./template-slices";
 
 /**
- * The challenge the demo team plays today, read from the hackathon data so
- * the catalogue cannot drift from what runs. Each role's piece is its role
- * tasks across the cycles, and its fields are every field those tasks target.
- * Only the difficulty and "best for" are editorial, since the hackathon data
- * has no such notion.
+ * What each template writes by hand. Every template runs the same fixed day
+ * (data/hackathon-day.ts), and its demo line and slices come from
+ * data/template-slices.ts.
  */
-function fromHackathon(hackathon: Hackathon): Omit<HackathonTemplate, "slices"> {
+type TemplateSeed = Omit<HackathonTemplate, "demo" | "slices">;
+
+/**
+ * The challenge the demo team plays today, read from the seeded role tasks of
+ * cycles 1 to 3 so the catalogue cannot drift from what runs. Each role's
+ * piece is its role tasks across those cycles, and its fields are every field
+ * those tasks target. Only the difficulty and "best for" are editorial, since
+ * the hackathon data has no such notion.
+ */
+function fromHackathon(hackathon: Hackathon): TemplateSeed {
   const byRole = new Map<RoleId, { titles: string[]; fieldIds: Set<FieldId> }>();
   for (const task of hackathon.cycles.flatMap((cycle) => cycle.tasks)) {
     const piece = byRole.get(task.roleId) ?? { titles: [], fieldIds: new Set<FieldId>() };
@@ -34,10 +36,7 @@ function fromHackathon(hackathon: Hackathon): Omit<HackathonTemplate, "slices"> 
     id: hackathon.id,
     title: hackathon.challenge.title,
     pitch: hackathon.challenge.pitch,
-    demo: hackathon.challenge.goal,
     difficulty: "Starter",
-    cycles: hackathon.cycles.length,
-    minutes: hackathon.cycles.reduce((sum, cycle) => sum + cycle.minutes, 0),
     bestFor: "A first hackathon: every cycle teaches one habit, from briefing to handing over.",
     pieces,
   };
@@ -50,15 +49,12 @@ function pieces(seeds: PieceSeed[]): RolePiece[] {
 }
 
 /** The other challenges on offer. Seeded for the prototype; nothing here is real customer work. */
-const MORE_TEMPLATES: Omit<HackathonTemplate, "slices">[] = [
+const MORE_TEMPLATES: TemplateSeed[] = [
   {
     id: "dragon-insurance",
     title: "Dragon Insurance Co.",
     pitch: "Dragons are back, and so are the claims: scorched barns, missing sheep, one melted bridge. Your team launches the first insurance policy for dragon owners, priced from ten years of messy claim records.",
-    demo: "A priced policy and a claim form, defended against the board's toughest questions.",
     difficulty: "Intermediate",
-    cycles: 3,
-    minutes: 95,
     bestFor: "Teams that already brief Claude well and now need to trust its numbers less.",
     pieces: pieces([
       ["product-owner", "Define the policy and what it will never cover", ["context", "draft"]],
@@ -72,10 +68,7 @@ const MORE_TEMPLATES: Omit<HackathonTemplate, "slices">[] = [
     id: "time-travel-agency",
     title: "Time-Travel Travel Agency",
     pitch: "Tourist trips to 1850 open next season. Every role works on a different leg of the journey, and nothing works unless the legs connect.",
-    demo: "A bookable trip from first click to safe return, shown end to end in the demo.",
     difficulty: "Advanced",
-    cycles: 4,
-    minutes: 120,
     bestFor: "Teams that work well alone and need to practise handing over and planning in hours.",
     pieces: pieces([
       ["product-owner", "Split the trip into pieces for people and Claude, and set the review order", ["split", "loops"]],
@@ -89,10 +82,7 @@ const MORE_TEMPLATES: Omit<HackathonTemplate, "slices">[] = [
     id: "robot-pet-rescue",
     title: "Robot Pet Rescue Desk",
     pitch: "Ten thousand robot dogs got a bad update overnight and now bark in Morse code. Your team runs the support desk that gets them home safely.",
-    demo: "A working support playbook with reusable prompts, tried on twenty real-looking tickets.",
     difficulty: "Intermediate",
-    cycles: 3,
-    minutes: 90,
     bestFor: "Teams ready to make Claude part of daily work, not a one-off chat.",
     pieces: pieces([
       ["product-owner", "Turn the best support answers into a shared prompt library", ["reuse", "daily"]],
@@ -106,10 +96,7 @@ const MORE_TEMPLATES: Omit<HackathonTemplate, "slices">[] = [
     id: "haunted-hotel",
     title: "The Haunted Hotel Relaunch",
     pitch: "A grand hotel has 400 one-star reviews, most of them about a ghost in room 13. The owners want to relaunch it in six weeks, ghost included.",
-    demo: "A relaunch plan and the first marketing page, based on what guests actually wrote.",
     difficulty: "Starter",
-    cycles: 3,
-    minutes: 85,
     bestFor: "A gentle start for teams new to Claude, with lots of material to analyse.",
     pieces: pieces([
       ["product-owner", "Brief Claude on the hotel and write the relaunch vision", ["context", "draft"]],
@@ -123,10 +110,7 @@ const MORE_TEMPLATES: Omit<HackathonTemplate, "slices">[] = [
     id: "zero-gravity-festival",
     title: "Zero-Gravity Music Festival",
     pitch: "A space station hosts a three-day music festival for 2,000 fans. Your team plans it in loops of an hour, with Claude carrying the long chores.",
-    demo: "A festival plan, a running order and a safety briefing, each reviewed by another role.",
     difficulty: "Advanced",
-    cycles: 4,
-    minutes: 120,
     bestFor: "Teams that want to rethink how they plan: hour-long loops instead of two-week sprints.",
     pieces: pieces([
       ["product-owner", "Plan the festival in hour-long loops and re-plan after each review", ["loops", "split"]],
@@ -139,13 +123,18 @@ const MORE_TEMPLATES: Omit<HackathonTemplate, "slices">[] = [
 ];
 
 /** Every template on offer, the one the demo team plays first. */
-export const TEMPLATES: HackathonTemplate[] = [fromHackathon(HACKATHON), ...MORE_TEMPLATES].map((template) => ({
-  ...template,
-  cycles: DAY_CYCLE_COUNT,
-  minutes: DAY_MINUTES,
-  demo: TEMPLATE_SLICES[template.id].demo,
-  slices: TEMPLATE_SLICES[template.id],
-}));
+export const TEMPLATES: HackathonTemplate[] = [fromHackathon(HACKATHON), ...MORE_TEMPLATES].map(
+  ({ id, title, pitch, difficulty, bestFor, pieces }) => ({
+    id,
+    title,
+    pitch,
+    demo: TEMPLATE_SLICES[id].demo,
+    difficulty,
+    bestFor,
+    pieces,
+    slices: TEMPLATE_SLICES[id],
+  }),
+);
 
 /** One template by id. */
 export function templateById(id: string): HackathonTemplate | undefined {

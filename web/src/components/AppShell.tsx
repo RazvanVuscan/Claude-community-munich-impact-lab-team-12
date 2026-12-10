@@ -3,25 +3,28 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
-import { NAV_ITEMS, canView, navItemFor } from "@/app/navigation";
+import { NAV_ITEMS, navItemFor } from "@/app/navigation";
 import { DEMO_PRESETS, type DemoPreset } from "@/data/presets";
 import { TEAM, roleById } from "@/data/team";
 import { viewerFromKey, viewerKey } from "@/domain/team";
-import { useDemoPreset, useViewer } from "@/state/store";
+import { canOpen } from "@/domain/visibility";
+import { useDemoPreset, useStateLoaded, useViewer } from "@/state/store";
 import { ThemeSwitch } from "./ThemeSwitch";
 import { Card } from "./ui";
 import { CORRECTIONS_HREF, useWaitingCorrections, waitingText } from "./waiting-corrections";
 
 /**
  * Header, navigation and the demo controls that stand in for real accounts.
- * It also guards every route: a screen the current view may not open shows a
- * notice instead of its content.
+ *
+ * The saved state exists only in the browser, so the server and the first
+ * render while the page hydrates show a neutral frame: the header without
+ * the menu and view controls, and an empty main. Everything that reads state
+ * renders from the first render after that, against the saved state, never
+ * against a placeholder. The content then passes the route guard: a screen
+ * the current view may not open shows a notice instead.
  */
 export function AppShell({ children }: { children: ReactNode }) {
-  const pathname = usePathname();
-  const { viewer } = useViewer();
-  const items = NAV_ITEMS.filter((item) => canView(item.href, viewer.kind));
-  const waiting = useWaitingCorrections();
+  const loaded = useStateLoaded();
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -30,41 +33,72 @@ export function AppShell({ children }: { children: ReactNode }) {
           <Link href="/" className="rounded-sm text-base font-bold tracking-[-0.01em]">
             Team Hackathon Platform
           </Link>
-          <nav className="flex flex-wrap gap-0.5 text-sm">
-            {items.map((item) => {
-              const active = navItemFor(pathname)?.href === item.href;
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  className={`inline-flex items-center rounded-t-sm px-2.5 py-1.5 ${active ? "font-semibold text-ink shadow-[inset_0_-2px_0_var(--signal)]" : "rounded-b-sm text-ink-muted hover:bg-surface-sunken hover:text-ink"}`}
-                >
-                  {item.label}
-                  {item.href === CORRECTIONS_HREF && waiting > 0 ? (
-                    <>
-                      <span aria-hidden="true" className="ml-1.5 inline-grid h-5 min-w-5 place-items-center rounded-full bg-signal px-1.5 font-mono text-[11px] font-semibold text-on-signal">
-                        {waiting}
-                      </span>
-                      <span className="sr-only">, {waitingText(waiting)}</span>
-                    </>
-                  ) : null}
-                </Link>
-              );
-            })}
-          </nav>
+          {loaded ? <Menu /> : null}
           <div className="ml-auto flex flex-wrap items-center gap-3 text-sm">
             <ClaudeStatus />
             <ThemeSwitch />
-            <ViewerSwitcher />
-            <PresetSwitcher />
+            {loaded ? (
+              <>
+                <ViewerSwitcher />
+                <PresetSwitcher />
+              </>
+            ) : null}
           </div>
         </div>
       </header>
-      <main className="mx-auto w-full max-w-6xl flex-1 px-6 py-8">
-        {canView(pathname, viewer.kind) ? children : <NotInThisView />}
+      <main className="mx-auto w-full max-w-6xl flex-1 px-6 py-8" aria-busy={!loaded}>
+        {loaded ? <RouteGuard>{children}</RouteGuard> : null}
       </main>
     </div>
   );
+}
+
+function Menu() {
+  const pathname = usePathname();
+  const { viewer } = useViewer();
+  const items = NAV_ITEMS.filter((item) => canOpen(viewer, item.href));
+  const waiting = useWaitingCorrections();
+
+  return (
+    <nav className="flex flex-wrap gap-0.5 text-sm">
+      {items.map((item) => {
+        const active = navItemFor(pathname)?.href === item.href;
+        return (
+          <Link
+            key={item.href}
+            href={item.href}
+            className={`inline-flex items-center rounded-t-sm px-2.5 py-1.5 ${active ? "font-semibold text-ink shadow-[inset_0_-2px_0_var(--signal)]" : "rounded-b-sm text-ink-muted hover:bg-surface-sunken hover:text-ink"}`}
+          >
+            {item.label}
+            {item.href === CORRECTIONS_HREF && waiting > 0 ? (
+              <>
+                <span aria-hidden="true" className="ml-1.5 inline-grid h-5 min-w-5 place-items-center rounded-full bg-signal px-1.5 font-mono text-[11px] font-semibold text-on-signal">
+                  {waiting}
+                </span>
+                <span className="sr-only">, {waitingText(waiting)}</span>
+              </>
+            ) : null}
+          </Link>
+        );
+      })}
+    </nav>
+  );
+}
+
+/**
+ * Opens a screen only to the views that may see it. It mounts once, when the
+ * content first appears, and that is also when it scrolls to the address's
+ * fragment, such as `/skill-map#learning-path`: the browser looked for the
+ * target while the page loaded, before the content existed.
+ */
+function RouteGuard({ children }: { children: ReactNode }) {
+  const pathname = usePathname();
+  const { viewer } = useViewer();
+  useEffect(() => {
+    const id = decodeURIComponent(window.location.hash.slice(1));
+    if (id) document.getElementById(id)?.scrollIntoView();
+  }, []);
+  return canOpen(viewer, pathname) ? children : <NotInThisView />;
 }
 
 function NotInThisView() {

@@ -35,7 +35,7 @@ _Avoid_: HR, admin
 ## Hackathon
 
 **Hackathon**:
-The event that starts the programme: the team builds a project together in short cycles and experiences the AI-native way of working first-hand.
+The event the team starts with: it builds a project together in short cycles and experiences the AI-native way of working first-hand.
 _Avoid_: workshop, training
 
 **Challenge**:
@@ -55,7 +55,7 @@ A field that two or more role pieces of a template practise. The areas of its fo
 _Avoid_: main learning area
 
 **Cycle**:
-One short round of the hackathon: a learning unit followed by a role task for every role.
+One short stretch of the hackathon: a learning unit followed by a role task for every role.
 _Avoid_: sprint, round, iteration
 
 **Learning unit**:
@@ -74,6 +74,10 @@ _Avoid_: stand-up, retro, meeting
 The team's one combined project result. A result enters it only when the team accepted it in a sync and its approver approved the merge.
 _Avoid_: main branch, integration, master copy
 
+**Hackathon plan**:
+The one answer to which cycle the team is on and what each role does in it: the fixed day, the role pieces of the chosen template and the seeded role tasks, joined in one place.
+_Avoid_: agenda, timetable
+
 **Handover artifacts**:
 What a participant takes from the hackathon: what they built in the project and their skill map.
 _Avoid_: deliverables, certificate
@@ -89,7 +93,7 @@ A participant's picture of what they can do with AI, made of fields grouped into
 _Avoid_: profile, assessment, score
 
 **Area**:
-A group of related fields on the skill map.
+A set of related fields on the skill map.
 _Avoid_: category, domain
 
 **Field**:
@@ -123,6 +127,10 @@ _Avoid_: progress, improvement score
 **Shared map**:
 A skill map its participant chose to show to the team. Every other map is private.
 _Avoid_: public map
+
+**Visibility policy**:
+The one set of rules deciding who may see or do what: which screens each view opens, who sees team-level results and shared maps, and who approves a merge into the shared build. Anything it doesn't name stays closed.
+_Avoid_: permissions, access control
 
 **Team-level results**:
 Figures built from every skill map in a team, shared or private, meant never to show a single person.

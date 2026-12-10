@@ -19,35 +19,22 @@
 
 ## File Size and Modularity
 
-- Keep every authored or modified source file below 5,000 tokens
-  and 20,000 bytes. Whichever limit is reached first takes precedence.
-- When a file approaches either limit, split it into smaller,
-  logically cohesive modules with clearly defined responsibilities.
-- Do not circumvent these limits by compressing code, removing
-  meaningful comments, or sacrificing readability.
-- Avoid arbitrary splitting. Each extracted module must have a
-  meaningful purpose and maintain clear separation of concerns.
-- Verify file sizes after implementation and resolve any violations
-  before considering the work complete.
-- Generated files, dependency lockfiles, and third-party assets
-  are exempt from these limits.
+- Keep every authored file below 20,000 bytes (about 5,000 tokens).
+  `npm run check` in `web/` and CI fail on any file over it;
+  lockfiles, binaries and paths listed in `.token-budget-ignore` are exempt.
+- When a file approaches the limit, split it into modules with one
+  clear responsibility each. Do not circumvent the limit by compressing
+  code, removing meaningful comments, or splitting arbitrarily.
 
 ## Project Documentation
 
 - The `docs/` directory is the authoritative source of truth for
-  project documentation, architecture, conventions, and decisions.
-- Consult the relevant documentation before making changes.
-- Keep documentation aligned with the actual implementation.
-  When changes affect documented behavior, architecture, or
-  processes, update the corresponding documentation as part of
-  the same task.
-- Extend existing documentation rather than creating duplicate
-  or overlapping documents.
-- If documentation conflicts with the implementation, investigate
-  and resolve the discrepancy rather than making assumptions.
-- Documentation must be accurate, descriptive, and maintainable.
-  Remove obsolete information instead of accumulating historical
-  inconsistencies.
+  architecture, conventions, and decisions, and `GLOSSARY.md` for terms.
+- When a change affects documented behaviour, architecture or process,
+  update the corresponding documentation in the same change.
+- If documentation conflicts with the implementation, investigate and
+  resolve the discrepancy rather than making assumptions.
+- Reviews apply [CODING_STANDARDS.md](CODING_STANDARDS.md).
 
 ## Task Tracking
 

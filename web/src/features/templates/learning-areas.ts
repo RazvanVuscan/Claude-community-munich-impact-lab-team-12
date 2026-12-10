@@ -1,6 +1,6 @@
 import { FIELDS, SKILL_AREAS } from "@/data/fields";
 import type { Field, FieldId, SkillArea } from "@/domain/skill-map";
-import type { HackathonTemplate } from "./types";
+import type { HackathonTemplate } from "@/domain/template";
 
 /**
  * What a template trains, read from the role pieces rather than written by

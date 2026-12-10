@@ -18,14 +18,14 @@ So the first task of the entry interview and the first task of the hackathon cyc
 
 ## Entry interview
 
-- [ ] Turn the transcript into the entry skill map with `askClaudeJson`. Done when finishing the interview fills `skillMaps.byParticipant[id].entry` and `current` with the same levels and one piece of evidence per field mentioned, every level resting on the interview, the levels match what was said, and lower work evidence on one of those fields afterwards raises a level correction. The interview also has to produce the participant's entry profile (one sentence and two figures, seeded today in `data/seed-entry-profiles.ts`); until it does, a live interview shows the seeded profile on the "Before" map. Work handed in before the interview is already on `current`, so the interview has to keep that evidence when it writes the baseline.
+- [ ] Turn the transcript into the entry skill map with `askClaudeJson`, passing the result to `finishEntryInterview()` as its `baseline`. Done when finishing the interview fills `skillMaps.byParticipant[id].entry` and `current` with the same levels and one piece of evidence per field mentioned, every level resting on the interview, the levels match what was said, and lower work evidence on one of those fields afterwards raises a level correction. The interview also has to produce the participant's entry summary (one sentence and two figures, seeded today in `data/seed-entry-summaries.ts`); until it does, a live interview shows the seeded profile on the "Before" map. Work handed in before the interview is already on `current`, so the interview has to keep that evidence when it writes the baseline.
 - [ ] End the interview on its own once Claude has enough. Done when Claude closes the conversation after it has covered every area of the map, and the "Finish interview" button is gone.
 
 ## Hackathon cycle
 
-- [x] Write evidence to the skill map when a task is handed in. Done when handing in a task adds evidence to `current` for exactly the task's `fieldIds` with `withWorkEvidence`, at the level the work showed, the way the seed data does.
-- [ ] Let Claude assess the level that handed-in work shows. Done when handing in a role task or finishing a practice task asks Claude, with `askClaudeJson`, which level the result shows per field, and passes that to `withWorkEvidence` instead of `levelShownByWork()`'s one level up, so live work can raise a level correction the way the seeded one does.
-- [ ] Show the quiz of each learning unit. Done when a participant can answer it once per cycle and the answer is stored in `hackathon.quizAnswers`. Only cycles 1 to 3 have a quiz (in `data/hackathon.ts`); the units of cycles 4 to 6 in `features/hackathon/day-structure.ts` need one first.
+- [x] Write evidence to the skill map when a task is handed in. Done when handing in a task adds evidence to `current` for exactly the task's `fieldIds` with `withEvidenceFromWork`, at the level the work showed, the way the seed data does.
+- [ ] Let Claude assess the level that handed-in work shows. Done when handing in a role task or finishing a practice task asks Claude, with `askClaudeJson`, which level the result shows per field, and passes that to `withEvidenceFromWork` as `shownLevel` instead of its one-level-up rule, so live work can raise a level correction the way the seeded one does.
+- [ ] Show the quiz of each learning unit. Done when a participant can answer it once per cycle and the answer is stored in `hackathon.quizAnswers`. Only cycles 1 to 3 have a quiz (in `data/hackathon.ts`); the units of cycles 4 to 6 in `data/hackathon-day.ts` need one first.
 - [x] Let the facilitator move the team to the next cycle. Done: closing the sync with the facilitator's button changes `hackathon.currentCycleId`, never backwards, and the hackathon screen opens on the new cycle.
 - [ ] Seed the afternoon of the day. Done when the "after" preset has handed-in runs for cycles 4 to 6, opens on cycle 6, and the learning path still targets fields that are open after the whole day; the seeded practice tasks only target fields still open, so seeding more evidence changes which tasks each path gets.
 - [ ] Narrow the fields a cycle 4 task trains. Done when handing in a cycle 4 task adds evidence to the fields of the role's own learning unit, not to every field of the role's piece (for the Mars Canteen product owner that is six fields at once).
@@ -45,15 +45,15 @@ So the first task of the entry interview and the first task of the hackathon cyc
 
 - [x] Draw the map as a visual with areas, fields and the four levels. Done when before and after are visible at a glance without reading a list.
 - [x] Show all evidence behind a field. Done when opening a field lists every piece of evidence with its source and date.
-- [ ] Add the team view of the maps that were shared. Done when participants see the shared maps of their teammates and never a private one.
+- [ ] Add the team view of the maps that were shared. Done when participants see the shared maps of their teammates and never a private one, deciding through `canSeeSkillMap()` in `domain/visibility.ts`.
 - [ ] Hand over the artifacts at the end of the hackathon. Done when every participant can open what they built in the project and their skill map in one place after the event.
 
 ## Learning path
 
 - [ ] Collect the team's current sprint challenges. Done when a participant can enter and edit them, the text box has the button for speaking instead of typing, and they appear in `learningPath.sprintChallenges`.
-- [ ] Generate the practice tasks. Done when the path is built from the fields at level `open` and the sprint challenges, the way the seed data is, and every task names both.
+- [ ] Generate the practice tasks. Done when the path is built from the fields at level `open` and the sprint challenges through `buildLearningPath()`, the way the seed replay builds it, and every task names both.
 - [ ] Let a participant submit practice and get feedback from Claude. Done when the submission and Claude's feedback are stored on the task and only that participant sees them, and the submission box has the button for speaking instead of typing. Submitting finishes the task through `finishPracticeTask()`, which replaces the "Mark as done" button.
-- [x] Write practice evidence to the skill map. Done when a finished practice task adds evidence to its field with `withWorkEvidence`, at the level the practice showed.
+- [x] Write practice evidence to the skill map. Done when a finished practice task adds evidence to its field with `withEvidenceFromWork` (through `finishPracticeTask()` in `domain/team-work/`), at the level the practice showed.
 - [ ] Follow accepted level corrections. Done when accepting a correction that takes a field back to `open` adds a practice task for that field to the path, and the path never targets a field whose correction still waits for an answer.
 
 ## Team results
@@ -64,12 +64,17 @@ So the first task of the entry interview and the first task of the hackathon cyc
 ## Templates
 
 - [ ] Let the facilitator choose a template for the team. Done when choosing one on the templates screen sets the challenge the hackathon screen runs, and the "Playing today" mark follows the choice.
-- [ ] Derive the remaining templates' role pieces from their slices. Done when every template's role pieces and fields are computed from its slices and day tasks (`features/templates/slices.ts`, `features/hackathon/day-tasks.ts`) the way the Mars Canteen card is computed from `data/hackathon.ts`, and no piece is written by hand.
-- [ ] Move the day's shared types into `domain/`. Done when `DayCycle`, `TemplateSlices` and `SLICE_ROLE_OF` live in `domain/`, so `features/hackathon/` and `features/templates/` no longer import from each other's folders.
+- [ ] Derive the remaining templates' role pieces from their slices. Done when every template's role pieces and fields are computed from its slices and the hackathon plan's `roleTask()` (`data/template-slices.ts`, `domain/hackathon-plan.ts`) the way the Mars Canteen card is computed from `data/hackathon.ts`, and no piece is written by hand.
+- [x] Move the day's shared types out of the feature folders. Done: `DayCycle` and `TemplateSlices` live in `domain/hackathon-day.ts`, the fixed day and `SLICE_ROLE_OF` in `data/hackathon-day.ts`, and no feature imports another; lint enforces it.
+
+## Platform
+
+- [ ] Support dynamic routes in the visibility policy. Done when a page such as `/team/[id]` can be given a rule in `domain/visibility.ts`, which today matches exact addresses only, and the route test covers it.
+- [ ] Check the CI workflow on GitHub. Done when the first pull request from `v2` shows the `check` job green on Node 20.
 
 ## Look and feel
 
-- [ ] Remove the flash of the light theme on load in Night camp. Done when a reload in the dark theme paints dark from the first frame, for example through a small inline script in `app/layout.tsx` that sets `data-theme` before hydration.
+- [x] Remove the flash of the light theme on load in Night camp. Done when a reload in the dark theme paints dark from the first frame, for example through a small inline script in `app/layout.tsx` that sets `data-theme` before hydration.
 - [ ] Let the hackathon canvas collapse its panels to their headers. Done when the learning unit and the team task can each be folded to a header and unfolded again, and the choice survives switching cycles.
 - [ ] Check contrast and keyboard focus on every screen in both themes. Done when every text pair holds 4.5:1 (3:1 for large text and control borders) and every control shows the focus ring.
 - [ ] Take type sizes and radii from the tokens only. Done when screens use the type classes of `tokens.css` (`.title`, `.small`) instead of inline sizes such as `text-[30px] leading-9 font-[650]` and `text-[13px] leading-[18px]`, `globals.css` points its radii and font stacks at the token variables instead of repeating their values, and `coord` sets no colour, so no caller needs a `!text-*` override.
