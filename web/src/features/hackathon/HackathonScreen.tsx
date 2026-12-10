@@ -3,12 +3,14 @@
 import { useState } from "react";
 import { ClaudeChat } from "@/components/ClaudeChat";
 import { Button, Card, PageHeader, StatusPill, StubNote } from "@/components/ui";
+import { fieldById } from "@/data/fields";
 import { HACKATHON } from "@/data/hackathon";
 import { TEAM, roleById } from "@/data/team";
 import { promptCount, runOf, withRun, type Cycle, type RoleTask, type TaskRun } from "@/domain/hackathon";
 import { statusAfterActivity } from "@/domain/work-status";
 import type { Participant } from "@/domain/team";
-import { useSlice, useViewer } from "@/state/store";
+import { updateState, useSlice, useViewer } from "@/state/store";
+import { handInRoleTask } from "./hand-in";
 import { taskMockReply, taskSystemPrompt } from "./prompts";
 
 export function HackathonScreen() {
@@ -35,8 +37,8 @@ export function HackathonScreen() {
         </div>
       </div>
       <StubNote>
-        One task per role and cycle works end to end. Still to build: the quiz, moving the team from cycle to cycle,
-        seeing teammates&apos; handed-in work, and writing hackathon evidence to the skill map.
+        One task per role and cycle works end to end, and handing it in adds evidence to your skill map. Still to
+        build: the quiz, moving the team from cycle to cycle, and seeing teammates&apos; handed-in work.
       </StubNote>
     </>
   );
@@ -66,6 +68,9 @@ function MyTask({ participant, cycle }: { participant: Participant; cycle: Cycle
   const saveRun = (change: Partial<TaskRun>) =>
     update((slice) => withRun(slice, { ...runOf(slice, task.id, participant.id), ...change }));
   const lastReply = [...run.messages].reverse().find((m) => m.role === "assistant");
+  const handIn = (output: string) =>
+    updateState((current) => handInRoleTask(current, participant.id, task, output, new Date().toISOString()));
+  const fieldLabels = task.fieldIds.map((id) => fieldById(id)?.label).join(", ");
 
   return (
     <Card title={`Your task as ${role?.label}`}>
@@ -84,14 +89,15 @@ function MyTask({ participant, cycle }: { participant: Participant; cycle: Cycle
         mockReply={() => taskMockReply(task)}
         placeholder="Brief Claude on your task"
       />
-      <div className="mt-4">
-        <Button
-          variant="secondary"
-          disabled={!lastReply || run.status === "done"}
-          onClick={() => saveRun({ status: "done", output: lastReply?.content ?? null })}
-        >
+      <div className="mt-4 flex flex-wrap items-center gap-3">
+        <Button variant="secondary" disabled={!lastReply || run.status === "done"} onClick={() => lastReply && handIn(lastReply.content)}>
           Hand in the last reply as your result
         </Button>
+        <span className="text-sm text-stone-600">
+          {run.status === "done"
+            ? `Handed in. Your skill map has new evidence on: ${fieldLabels}.`
+            : `Handing in adds evidence to your skill map on: ${fieldLabels}.`}
+        </span>
       </div>
     </Card>
   );
