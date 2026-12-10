@@ -47,6 +47,6 @@ export function seedHackathon(preset: DemoPreset): HackathonState {
       }
     }
   }
-  const last = HACKATHON.cycles[HACKATHON.cycles.length - 1];
-  return { currentCycleId: preset === "after" ? last.id : HACKATHON.cycles[0].id, taskRuns, quizAnswers };
+  // The day has six cycles (features/hackathon/day-structure.ts); after the event the last one is current.
+  return { currentCycleId: preset === "after" ? "cycle-6" : HACKATHON.cycles[0].id, taskRuns, quizAnswers };
 }

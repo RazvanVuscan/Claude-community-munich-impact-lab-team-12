@@ -31,7 +31,7 @@ const SHOW: Record<RoleId, { claudeDid: string; selfDid: string }> = {
 };
 
 export function seededShow(roleId: RoleId, task: RoleTask) {
-  return { output: `${task.expectedResult} (${task.title.toLowerCase()})`, ...SHOW[roleId] };
+  return { output: task.expectedResult, ...SHOW[roleId] };
 }
 
 /** One dependency per person: who needs what from which role. */

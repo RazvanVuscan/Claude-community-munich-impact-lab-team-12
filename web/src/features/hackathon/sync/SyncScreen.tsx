@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Button, Card, PageHeader } from "@/components/ui";
-import { HACKATHON } from "@/data/hackathon";
+import { DAY_CYCLES, dayCycleById } from "../day-structure";
 import { updateState, useSlice, useViewer } from "@/state/store";
 import { applySyncEvidence } from "./evidence";
 import { FacilitatorButton } from "./FacilitatorButton";
@@ -14,6 +14,7 @@ import {
   SYNC_STEPS,
   clock,
   cycleIndexOf,
+  cycleTitle,
   generateNextTasks,
   newRecord,
   nextCycleOf,
@@ -53,9 +54,9 @@ export function SyncScreen() {
   const [hackathon] = useSlice("hackathon");
   const [sync, updateSync] = useSlice("sync");
   const [cycleId, setCycleId] = useState(hackathon.currentCycleId);
-  const cycle = HACKATHON.cycles.find((c) => c.id === cycleId) ?? HACKATHON.cycles[0];
+  const cycle = dayCycleById(cycleId) ?? DAY_CYCLES[0];
   const cycleNumber = cycleIndexOf(cycle.id) + 1;
-  const kind = syncKindOf(cycleNumber - 1);
+  const kind = syncKindOf(cycle);
   const record = sync.records[cycle.id];
   const isFacilitator = viewer.kind === "facilitator";
   const now = useNow();
@@ -76,14 +77,14 @@ export function SyncScreen() {
     <>
       <PageHeader
         title={`${SYNC_KIND_LABEL[kind]} after cycle ${cycleNumber}`}
-        intro={`${cycle.title}. ${KIND_INTRO[kind]}`}
+        intro={`Cycle ${cycleNumber}, ${cycleTitle(cycle)}. ${KIND_INTRO[kind]}`}
         aside={record ? <Countdown record={record} now={now} /> : null}
       />
       <div className="mb-6 flex flex-wrap items-center gap-2">
         <Link href="/hackathon" className="mr-2 text-sm text-indigo-700 hover:underline">
           Back to the hackathon
         </Link>
-        {HACKATHON.cycles.map((c, i) => (
+        {DAY_CYCLES.map((c, i) => (
           <Button key={c.id} variant={c.id === cycle.id ? "primary" : "secondary"} onClick={() => setCycleId(c.id)}>
             After cycle {i + 1}
             {sync.records[c.id]?.confirmedAt ? " ✓" : ""}
@@ -167,7 +168,7 @@ function RunningSync({
           ) : null}
           {last && record.confirmedAt ? (
             <FacilitatorButton isFacilitator={isFacilitator} onClick={startNextCycle}>
-              {next ? `Start next cycle: ${next.title}` : "Start the final demo"}
+              {next ? `Start cycle ${next.number}: ${cycleTitle(next)}` : "Start the final demo"}
             </FacilitatorButton>
           ) : null}
         </div>

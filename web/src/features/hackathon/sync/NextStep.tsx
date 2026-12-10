@@ -22,7 +22,7 @@ export function NextStep({
   return (
     <div className="space-y-4">
       <p className="text-sm text-stone-600">
-        {next ? `Tasks for cycle "${next.title}". It starts with its learning unit, "${next.learningUnit.title}".` : "This was the last cycle: the tasks prepare the final demo."}
+        {next ? `Tasks for cycle ${next.number}. It starts with its learning unit, "${next.unit.title}".` : "This was the last cycle: the tasks prepare the final demo."}
       </p>
       <ul className="grid gap-3 md:grid-cols-2">
         {record.nextTasks.map((task) => (

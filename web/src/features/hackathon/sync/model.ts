@@ -1,7 +1,9 @@
-import type { Cycle, HackathonState } from "@/domain/hackathon";
+import type { HackathonState } from "@/domain/hackathon";
 import { runOf } from "@/domain/hackathon";
 import type { ParticipantId, RoleId } from "@/domain/team";
-import { HACKATHON } from "@/data/hackathon";
+import { ACTIVE_TEMPLATE_ID, TEMPLATES, templateById } from "@/features/templates/catalogue";
+import { DAY_CYCLES, PROJECT_STEP_LABELS, type DayCycle } from "../day-structure";
+import { dayTask } from "../day-tasks";
 import { TEAM, roleById } from "@/data/team";
 import { seededConnect, seededShow } from "./seed";
 
@@ -29,10 +31,16 @@ export const SECONDS_PER_PERSON = 45;
  */
 export type SyncKind = "review" | "full" | "dry-run";
 
-export function syncKindOf(cycleIndex: number): SyncKind {
-  if (cycleIndex < 3) return "review";
-  if (cycleIndex < 5) return "full";
-  return "dry-run";
+export function syncKindOf(cycle: DayCycle): SyncKind {
+  if (cycle.closeLabel === "Dry run") return "dry-run";
+  return cycle.sync ? "full" : "review";
+}
+
+/** The template the team plays; its slices fill every cycle's role tasks. */
+export const ACTIVE_TEMPLATE = templateById(ACTIVE_TEMPLATE_ID) ?? TEMPLATES[0];
+
+export function cycleTitle(cycle: DayCycle): string {
+  return `${PROJECT_STEP_LABELS[cycle.step]}: ${cycle.unit.title}`;
 }
 
 export const SYNC_KIND_LABEL: Record<SyncKind, string> = {
@@ -129,11 +137,11 @@ export function seedSync(): SyncState {
 }
 
 export function cycleIndexOf(cycleId: string): number {
-  return Math.max(0, HACKATHON.cycles.findIndex((c) => c.id === cycleId));
+  return Math.max(0, DAY_CYCLES.findIndex((c) => c.id === cycleId));
 }
 
-export function nextCycleOf(cycleId: string): Cycle | null {
-  return HACKATHON.cycles[cycleIndexOf(cycleId) + 1] ?? null;
+export function nextCycleOf(cycleId: string): DayCycle | null {
+  return DAY_CYCLES[cycleIndexOf(cycleId) + 1] ?? null;
 }
 
 function lastTurn(run: { messages: { role: string; content: string }[] }, role: "user" | "assistant", skip = 0) {
@@ -149,10 +157,9 @@ function firstSentence(text: string): string {
  * Step 1 content from the cycle's logged Claude interactions. Where a person
  * has no logged run, as in the demo's start preset, seeded lines stand in.
  */
-export function shownResults(hackathon: HackathonState, cycle: Cycle): ShownResult[] {
+export function shownResults(hackathon: HackathonState, cycle: DayCycle): ShownResult[] {
   return TEAM.participants.flatMap((participant): ShownResult[] => {
-    const task = cycle.tasks.find((t) => t.roleId === participant.roleId);
-    if (!task) return [];
+    const task = dayTask(ACTIVE_TEMPLATE, cycle, participant.roleId);
     const run = runOf(hackathon, task.id, participant.id);
     const claudeTurn = lastTurn(run, "assistant");
     const ownTurn = lastTurn(run, "user", 1);
@@ -164,11 +171,11 @@ export function shownResults(hackathon: HackathonState, cycle: Cycle): ShownResu
   });
 }
 
-export function newRecord(hackathon: HackathonState, cycle: Cycle): SyncRecord {
+export function newRecord(hackathon: HackathonState, cycle: DayCycle): SyncRecord {
   const { dependencies, conflicts } = seededConnect(cycle.id);
   return {
     cycleId: cycle.id,
-    kind: syncKindOf(cycleIndexOf(cycle.id)),
+    kind: syncKindOf(cycle),
     stepIndex: 0,
     startedAt: null,
     stepStartedAt: null,
@@ -216,7 +223,7 @@ export function generateNextTasks(record: SyncRecord): NextTask[] {
       const other = conflict.roleIds.find((r) => r !== role.id) ?? role.id;
       items.push(`Resolve with ${roleLabel(other)}: ${conflict.text}`);
     }
-    const slice = next?.tasks.find((t) => t.roleId === role.id);
+    const slice = next ? dayTask(ACTIVE_TEMPLATE, next, role.id) : null;
     if (slice) items.push(`Next slice: ${slice.title}. ${slice.brief}`);
     if (!next && record.kind === "dry-run") items.push("Rehearse your 45 seconds of the final demo.");
     const done = slice
