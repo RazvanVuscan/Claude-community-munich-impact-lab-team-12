@@ -15,6 +15,7 @@ export interface NavItem {
 }
 
 export const NAV_ITEMS: NavItem[] = [
+  { href: "/templates", label: "Templates", summary: "The menu of hackathon challenges and what each one teaches.", viewers: ["participant", "facilitator", "lnd"] },
   { href: "/interview", label: "Entry interview", summary: "A short chat with Claude that produces the first skill map.", viewers: ["participant"] },
   { href: "/hackathon", label: "Hackathon", summary: "Short cycles: a learning unit, then a task for every role.", viewers: ["participant", "facilitator"] },
   { href: "/skill-map", label: "Skill map", summary: "What a person can do, before and after, backed by evidence.", viewers: ["participant"] },
