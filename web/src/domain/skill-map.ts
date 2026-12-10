@@ -7,8 +7,11 @@ import type { ParticipantId } from "./team";
 export const SKILL_LEVELS = ["open", "tried", "solid", "strong"] as const;
 export type SkillLevel = (typeof SKILL_LEVELS)[number];
 
+/** Identifies one area of the skill map. */
+export type AreaId = string;
+
 export interface SkillArea {
-  id: string;
+  id: AreaId;
   label: string;
 }
 
@@ -17,7 +20,7 @@ export type FieldId = string;
 
 export interface Field {
   id: FieldId;
-  areaId: string;
+  areaId: AreaId;
   label: string;
   description: string;
 }
@@ -31,13 +34,34 @@ export interface Evidence {
   at: string;
 }
 
-export interface SkillEntry {
+/**
+ * What a level rests on. A level from the entry interview is a starting point
+ * that the first evidence from work replaces; a level from work only moves up.
+ */
+export type LevelBasis = "interview" | "work";
+
+/** Where one field stands on a map: its level, what the level rests on, and the evidence. */
+export interface FieldOnMap {
   level: SkillLevel;
+  basis: LevelBasis;
   evidence: Evidence[];
 }
 
-/** Field id to entry. A missing field counts as level "open". */
-export type SkillMap = Record<FieldId, SkillEntry>;
+/**
+ * A lower level that the first evidence from work points to, for a field
+ * whose level so far rests on the entry interview. It waits for the
+ * participant's consent before it changes the map.
+ */
+export interface LevelCorrection {
+  fieldId: FieldId;
+  from: SkillLevel;
+  to: SkillLevel;
+  /** The work evidence behind the proposed level. */
+  evidence: Evidence;
+}
+
+/** Field id to where the field stands. A missing field counts as level "open". */
+export type SkillMap = Record<FieldId, FieldOnMap>;
 
 export interface ParticipantMaps {
   /** Private by default; the participant can choose to share with the team. */
@@ -46,10 +70,12 @@ export interface ParticipantMaps {
   entry: SkillMap | null;
   /** Latest map, updated from hackathon and practice data. */
   current: SkillMap | null;
+  /** Corrections the participant has not answered yet, at most one per field. */
+  pendingCorrections: LevelCorrection[];
 }
 
 /** A participant before the entry interview: no map yet, and private. */
-export const EMPTY_PARTICIPANT_MAPS: ParticipantMaps = { shared: false, entry: null, current: null };
+export const EMPTY_PARTICIPANT_MAPS: ParticipantMaps = { shared: false, entry: null, current: null, pendingCorrections: [] };
 
 export interface SkillMapsState {
   byParticipant: Record<ParticipantId, ParticipantMaps>;
@@ -61,41 +87,4 @@ export function levelIndex(level: SkillLevel): number {
 
 export function levelOf(map: SkillMap | null, fieldId: FieldId): SkillLevel {
   return map?.[fieldId]?.level ?? "open";
-}
-
-/** Number of levels gained between two maps for one field (0 if none). */
-export function growth(entry: SkillMap | null, current: SkillMap | null, fieldId: FieldId): number {
-  return Math.max(0, levelIndex(levelOf(current, fieldId)) - levelIndex(levelOf(entry, fieldId)));
-}
-
-/**
- * Returns a copy of the map with one more piece of evidence on a field.
- * A level only ever moves up: evidence records what a person has done, and
- * that does not expire.
- */
-export function withEvidence(
-  map: SkillMap | null,
-  fieldId: FieldId,
-  evidence: Evidence,
-  level?: SkillLevel,
-): SkillMap {
-  const previous = map?.[fieldId] ?? { level: "open" as SkillLevel, evidence: [] };
-  const nextLevel = level && levelIndex(level) > levelIndex(previous.level) ? level : previous.level;
-  return { ...(map ?? {}), [fieldId]: { level: nextLevel, evidence: [...previous.evidence, evidence] } };
-}
-
-/**
- * Team-level result: how many people sit at each level for a field.
- * It is built from every map, shared or not, and never names a person. A
- * participant without a map yet is left out rather than counted as "open".
- */
-export function teamDistribution(
-  maps: Array<SkillMap | null>,
-  fieldId: FieldId,
-): Record<SkillLevel, number> {
-  const counts: Record<SkillLevel, number> = { open: 0, tried: 0, solid: 0, strong: 0 };
-  for (const map of maps) {
-    if (map) counts[levelOf(map, fieldId)] += 1;
-  }
-  return counts;
 }

@@ -1,7 +1,7 @@
 import type { LearningPathState, PracticeTask, SprintChallenge } from "@/domain/learning-path";
-import { levelOf } from "@/domain/skill-map";
-import type { Participant } from "@/domain/team";
-import { seededMapAfterHackathon } from "./seed-map-evidence";
+import { levelOf, type FieldId } from "@/domain/skill-map";
+import type { Participant, RoleId } from "@/domain/team";
+import { seededMapsAfterHackathon } from "./seed-map-evidence";
 import { TEAM } from "./team";
 import type { DemoPreset } from "./presets";
 
@@ -12,14 +12,14 @@ const SPRINT_CHALLENGES: SprintChallenge[] = [
   { id: "sc-release", text: "Prepare the Q1 release notes and the customer announcement" },
 ];
 
-type TaskSeed = [title: string, description: string, fieldId: string, sprintChallengeId: string];
+type TaskSeed = [title: string, description: string, fieldId: FieldId, sprintChallengeId: string];
 
 /**
  * Practice tasks per role, each built around one sprint challenge. A participant
  * only gets the tasks whose field is still "open" on their map after the
  * hackathon, because the open fields are what the learning path targets.
  */
-const TASKS_BY_ROLE: Record<string, TaskSeed[]> = {
+const TASKS_BY_ROLE: Record<RoleId, TaskSeed[]> = {
   "product-owner": [
     ["Draft the booking stories with Claude", "Brief Claude with the pricing API notes and draft the user stories for the booking flow. Review the acceptance criteria yourself.", "examples", "sc-booking"],
     ["Sort the shipper feedback with Claude", "Have Claude cluster last month's shipper feedback on onboarding and pick the two themes worth a story.", "analyse", "sc-onboarding"],
@@ -51,8 +51,8 @@ const TASKS_BY_ROLE: Record<string, TaskSeed[]> = {
 const FEEDBACK = "You gave Claude the material and a clear picture of the result, which is why the first draft was usable. Next time, state who reviews the result before you start, because the review was the slow part.";
 
 function tasksFor(participant: Participant): PracticeTask[] {
-  const map = seededMapAfterHackathon(participant);
-  const seeds = (TASKS_BY_ROLE[participant.roleId] ?? []).filter(([, , fieldId]) => levelOf(map, fieldId) === "open");
+  const map = seededMapsAfterHackathon(participant).current;
+  const seeds = TASKS_BY_ROLE[participant.roleId].filter(([, , fieldId]) => levelOf(map, fieldId) === "open");
   return seeds.map(([title, description, fieldId, sprintChallengeId], i) => {
     const done = i === 0;
     return {

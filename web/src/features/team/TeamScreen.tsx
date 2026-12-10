@@ -4,8 +4,8 @@ import { Card, PageHeader, StubNote } from "@/components/ui";
 import { FIELDS } from "@/data/fields";
 import { HACKATHON } from "@/data/hackathon";
 import { TEAM } from "@/data/team";
-import { SKILL_LEVELS, teamDistribution } from "@/domain/skill-map";
-import { mapCoverage, teamResults } from "@/domain/team-results";
+import { SKILL_LEVELS, type SkillMap } from "@/domain/skill-map";
+import { mapCount, teamDistribution, teamResults } from "@/domain/team-results";
 import { useAppState } from "@/state/store";
 
 /** Team-level results for the L&D manager and the provider. It never names a person. */
@@ -38,7 +38,7 @@ export function TeamScreen() {
       </div>
       <Card title="People per level, entry interview compared with today">
         <p className="mb-2 text-sm text-stone-500">
-          Built from {mapCoverage(results.entryMaps)} at entry and {mapCoverage(results.currentMaps)} today. Anyone without a map yet is left out.
+          Built from {mapsText(results.entryMaps)} at entry and {mapsText(results.currentMaps)} today. Anyone without a map yet is left out.
         </p>
         <table className="w-full text-left text-sm">
           <thead className="text-stone-500">
@@ -73,4 +73,10 @@ export function TeamScreen() {
       <StubNote>This is the one team-level screen in scope. A chart and the adoption report for the provider are not built.</StubNote>
     </>
   );
+}
+
+/** For example "4 of 5 maps". */
+function mapsText(maps: Array<SkillMap | null>): string {
+  const { existing, total } = mapCount(maps);
+  return `${existing} of ${total} maps`;
 }

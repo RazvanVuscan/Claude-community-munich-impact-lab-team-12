@@ -53,6 +53,11 @@ export interface Hackathon {
   cycles: Cycle[];
 }
 
+/** Every role task of the hackathon, cycle by cycle. */
+export function allTasks(hackathon: Hackathon): RoleTask[] {
+  return hackathon.cycles.flatMap((cycle) => cycle.tasks);
+}
+
 /** One participant's work on one role task, including every turn with Claude. */
 export interface TaskRun {
   taskId: string;
