@@ -1,7 +1,8 @@
 import type { Cycle, Hackathon, RoleTask } from "@/domain/hackathon";
+import type { FieldId } from "@/domain/skill-map";
 import type { RoleId } from "@/domain/team";
 
-type TaskSeed = [roleId: RoleId, title: string, brief: string, expectedResult: string, fieldIds: string[]];
+type TaskSeed = [roleId: RoleId, title: string, brief: string, expectedResult: string, fieldIds: FieldId[]];
 
 function tasks(cycleId: string, seeds: TaskSeed[]): RoleTask[] {
   return seeds.map(([roleId, title, brief, expectedResult, fieldIds]) => ({

@@ -1,6 +1,6 @@
-import { allRuns, promptCount, type Hackathon, type HackathonState } from "./hackathon";
+import { allRuns, allTasks, promptCount, type Hackathon, type HackathonState } from "./hackathon";
 import { completionPercent, type LearningPathState } from "./learning-path";
-import type { SkillMap, SkillMapsState } from "./skill-map";
+import { levelOf, type FieldId, type SkillLevel, type SkillMap, type SkillMapsState } from "./skill-map";
 import type { Participant } from "./team";
 
 /**
@@ -30,7 +30,7 @@ export interface TeamResultsInput {
 export function teamResults(input: TeamResultsInput): TeamResults {
   const { participants, hackathon, hackathonState, skillMaps, learningPath } = input;
   const ids = participants.map((p) => p.id);
-  const tasks = hackathon.cycles.flatMap((cycle) => cycle.tasks);
+  const tasks = allTasks(hackathon);
   return {
     memberCount: ids.length,
     tasksHandedIn: allRuns(hackathonState).filter((run) => run.status === "done").length,
@@ -42,7 +42,20 @@ export function teamResults(input: TeamResultsInput): TeamResults {
   };
 }
 
-/** How many of the maps exist, for example "4 of 5 maps". */
-export function mapCoverage(maps: Array<SkillMap | null>): string {
-  return `${maps.filter(Boolean).length} of ${maps.length} maps`;
+/** How many of the maps exist, out of one per team member. */
+export function mapCount(maps: Array<SkillMap | null>): { existing: number; total: number } {
+  return { existing: maps.filter(Boolean).length, total: maps.length };
+}
+
+/**
+ * How many people sit at each level for a field. It is built from every map,
+ * shared or not, and never names a person. A participant without a map yet is
+ * left out rather than counted as "open".
+ */
+export function teamDistribution(maps: Array<SkillMap | null>, fieldId: FieldId): Record<SkillLevel, number> {
+  const counts: Record<SkillLevel, number> = { open: 0, tried: 0, solid: 0, strong: 0 };
+  for (const map of maps) {
+    if (map) counts[levelOf(map, fieldId)] += 1;
+  }
+  return counts;
 }

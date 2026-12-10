@@ -7,12 +7,6 @@ import { chatMessage, type ChatMessage, type ChatTurn } from "@/domain/chat";
 import { DictationButton } from "./DictationButton";
 import { Button } from "./ui";
 
-/**
- * The one chat window of the product. The entry interview, the role tasks and
- * the practice feedback all use it, each with its own system prompt. The
- * conversation itself lives in app state, so the parent passes it in and
- * receives every change.
- */
 export interface ClaudeChatProps {
   system: string;
   messages: ChatMessage[];
@@ -29,6 +23,11 @@ function toApiMessages(messages: ChatMessage[]): ChatTurn[] {
   return turns[0]?.role === "assistant" ? [{ role: "user", content: "Please begin." }, ...turns] : turns;
 }
 
+/**
+ * The one chat window of the product. The entry interview and the role tasks
+ * use it, each with its own system prompt. The conversation itself lives in
+ * app state, so the parent passes it in and receives every change.
+ */
 export function ClaudeChat(props: ClaudeChatProps) {
   const { system, messages, onMessagesChange, mockReply, disabled } = props;
   const [draft, setDraft] = useState("");
@@ -45,9 +44,9 @@ export function ClaudeChat(props: ClaudeChatProps) {
   }, [messages.length, pending]);
 
   async function send() {
-    const text = draft.trim();
-    if (!text || pending !== null) return;
-    dictation.stop();
+    if (pending !== null || !(draft.trim() || dictation.interim.trim())) return;
+    // Whatever was heard but not settled yet belongs to this message, not the next one.
+    const text = [draft.trim(), dictation.finishNow()].filter(Boolean).join(" ");
     const next = [...messages, chatMessage("user", text)];
     onMessagesChange(next);
     setDraft("");
@@ -104,7 +103,7 @@ export function ClaudeChat(props: ClaudeChatProps) {
               }
             }}
           />
-          <Button type="submit" disabled={disabled || pending !== null || !draft.trim()}>
+          <Button type="submit" disabled={disabled || pending !== null || !(draft.trim() || dictation.interim.trim())}>
             Send
           </Button>
         </div>

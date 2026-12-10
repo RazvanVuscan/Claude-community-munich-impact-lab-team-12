@@ -7,8 +7,11 @@ import type { ParticipantId } from "./team";
 export const SKILL_LEVELS = ["open", "tried", "solid", "strong"] as const;
 export type SkillLevel = (typeof SKILL_LEVELS)[number];
 
+/** Identifies one area of the skill map. */
+export type AreaId = string;
+
 export interface SkillArea {
-  id: string;
+  id: AreaId;
   label: string;
 }
 
@@ -17,7 +20,7 @@ export type FieldId = string;
 
 export interface Field {
   id: FieldId;
-  areaId: string;
+  areaId: AreaId;
   label: string;
   description: string;
 }
@@ -37,7 +40,8 @@ export interface Evidence {
  */
 export type LevelBasis = "interview" | "work";
 
-export interface SkillEntry {
+/** Where one field stands on a map: its level, what the level rests on, and the evidence. */
+export interface FieldOnMap {
   level: SkillLevel;
   basis: LevelBasis;
   evidence: Evidence[];
@@ -56,8 +60,8 @@ export interface LevelCorrection {
   evidence: Evidence;
 }
 
-/** Field id to entry. A missing field counts as level "open". */
-export type SkillMap = Record<FieldId, SkillEntry>;
+/** Field id to where the field stands. A missing field counts as level "open". */
+export type SkillMap = Record<FieldId, FieldOnMap>;
 
 export interface ParticipantMaps {
   /** Private by default; the participant can choose to share with the team. */
@@ -83,20 +87,4 @@ export function levelIndex(level: SkillLevel): number {
 
 export function levelOf(map: SkillMap | null, fieldId: FieldId): SkillLevel {
   return map?.[fieldId]?.level ?? "open";
-}
-
-/**
- * Team-level result: how many people sit at each level for a field.
- * It is built from every map, shared or not, and never names a person. A
- * participant without a map yet is left out rather than counted as "open".
- */
-export function teamDistribution(
-  maps: Array<SkillMap | null>,
-  fieldId: FieldId,
-): Record<SkillLevel, number> {
-  const counts: Record<SkillLevel, number> = { open: 0, tried: 0, solid: 0, strong: 0 };
-  for (const map of maps) {
-    if (map) counts[levelOf(map, fieldId)] += 1;
-  }
-  return counts;
 }

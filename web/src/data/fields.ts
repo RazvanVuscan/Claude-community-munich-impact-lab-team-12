@@ -1,4 +1,4 @@
-import type { Field, SkillArea } from "@/domain/skill-map";
+import type { AreaId, Field, FieldId, SkillArea } from "@/domain/skill-map";
 
 /**
  * The fields of the skill map. The detailed, role-based definition of the
@@ -27,10 +27,10 @@ export const FIELDS: Field[] = [
   { id: "multistep", areaId: "scaling", label: "Let Claude carry a multi-step task", description: "Hands Claude a task with several steps and checks the result at the end." },
 ];
 
-export function fieldById(id: string) {
+export function fieldById(id: FieldId) {
   return FIELDS.find((c) => c.id === id);
 }
 
-export function fieldsInArea(areaId: string) {
+export function fieldsInArea(areaId: AreaId) {
   return FIELDS.filter((c) => c.areaId === areaId);
 }

@@ -6,8 +6,9 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "
  * Speech to text with the browser's own speech recognition (the Web Speech
  * API), so a participant can speak an answer instead of typing it. It needs no
  * key and no server route. Chrome, Edge and Safari support it; Firefox does
- * not, and there `supported` is false. In Chrome the audio is processed by
- * Google's speech service, so spoken answers leave the machine.
+ * not, and there `supported` is false. The browser hands the audio to its
+ * maker's speech service, Google's in Chrome and Microsoft's in Edge, so
+ * spoken answers leave the machine.
  *
  * The browser types for this API are not part of TypeScript's DOM library, so
  * the few members used here are declared below.
@@ -73,7 +74,14 @@ export interface Dictation {
   interim: string;
   error: string | null;
   start: () => void;
+  /** Stops listening; a phrase still being settled arrives through onFinalText. */
   stop: () => void;
+  /**
+   * Stops listening at once and returns what was heard but not settled yet,
+   * for a caller that is about to use the text, such as sending a message.
+   * Nothing more arrives through onFinalText afterwards.
+   */
+  finishNow: () => string;
 }
 
 /**
@@ -86,6 +94,7 @@ export function useDictation(onFinalText: (text: string) => void): Dictation {
   const [interim, setInterim] = useState("");
   const [error, setError] = useState<string | null>(null);
   const recognitionRef = useRef<Recognition | null>(null);
+  const interimRef = useRef("");
   const onFinalRef = useRef(onFinalText);
 
   useEffect(() => {
@@ -95,6 +104,12 @@ export function useDictation(onFinalText: (text: string) => void): Dictation {
   useEffect(() => () => recognitionRef.current?.abort(), []);
 
   const stop = useCallback(() => recognitionRef.current?.stop(), []);
+
+  const finishNow = useCallback(() => {
+    const unsettled = recognitionRef.current ? interimRef.current.trim() : "";
+    recognitionRef.current?.abort();
+    return unsettled;
+  }, []);
 
   const start = useCallback(() => {
     const Recognition = recognitionConstructor();
@@ -114,11 +129,13 @@ export function useDictation(onFinalText: (text: string) => void): Dictation {
           heard += text;
         }
       }
+      interimRef.current = heard;
       setInterim(heard);
     };
     recognition.onerror = (event) => setError(describeError(event.error));
     recognition.onend = () => {
       recognitionRef.current = null;
+      interimRef.current = "";
       setListening(false);
       setInterim("");
     };
@@ -128,5 +145,5 @@ export function useDictation(onFinalText: (text: string) => void): Dictation {
     recognition.start();
   }, []);
 
-  return { supported, listening, interim, error, start, stop };
+  return { supported, listening, interim, error, start, stop, finishNow };
 }

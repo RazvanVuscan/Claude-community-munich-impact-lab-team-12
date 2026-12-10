@@ -52,11 +52,11 @@ export function viewerFromKey(key: string): Viewer {
   return key === "facilitator" || key === "lnd" ? { kind: key } : { kind: "participant", participantId: key };
 }
 
-/** Returns a copy of a participant-keyed record with one entry replaced. */
-export function withEntryFor<Entry>(
-  byParticipant: Record<ParticipantId, Entry>,
+/** Returns a copy of a participant-keyed record with one participant's value replaced. */
+export function withParticipant<Value>(
+  byParticipant: Record<ParticipantId, Value>,
   participantId: ParticipantId,
-  entry: Entry,
-): Record<ParticipantId, Entry> {
-  return { ...byParticipant, [participantId]: entry };
+  value: Value,
+): Record<ParticipantId, Value> {
+  return { ...byParticipant, [participantId]: value };
 }

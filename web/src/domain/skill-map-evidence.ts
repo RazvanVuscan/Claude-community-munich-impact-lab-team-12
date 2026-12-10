@@ -2,9 +2,9 @@ import {
   levelIndex,
   type Evidence,
   type FieldId,
+  type FieldOnMap,
   type LevelCorrection,
   type ParticipantMaps,
-  type SkillEntry,
   type SkillLevel,
 } from "./skill-map";
 
@@ -17,6 +17,9 @@ import {
  *   evidence sets the level the work showed. If that is lower, the change waits
  *   for the participant's consent as a LevelCorrection.
  * - On a field whose level already rests on work, the level only moves up.
+ *
+ * Both rules read the level from `current`, so the entry interview has to fill
+ * `current` as well as `entry`.
  */
 export function withWorkEvidence(
   maps: ParticipantMaps,
@@ -25,16 +28,17 @@ export function withWorkEvidence(
   shownLevel: SkillLevel,
 ): ParticipantMaps {
   const current = maps.current ?? {};
-  const previous: SkillEntry = current[fieldId] ?? { level: "open", basis: "interview", evidence: [] };
+  const previous: FieldOnMap = current[fieldId] ?? { level: "open", basis: "interview", evidence: [] };
   const evidenceList = [...previous.evidence, evidence];
   const lower = levelIndex(shownLevel) < levelIndex(previous.level);
+  const otherCorrections = withoutCorrection(maps, fieldId);
 
   if (previous.basis === "interview" && lower) {
     const correction: LevelCorrection = { fieldId, from: previous.level, to: shownLevel, evidence };
     return {
       ...maps,
       current: { ...current, [fieldId]: { ...previous, evidence: evidenceList } },
-      pendingCorrections: [...maps.pendingCorrections.filter((c) => c.fieldId !== fieldId), correction],
+      pendingCorrections: [...otherCorrections, correction],
     };
   }
 
@@ -42,19 +46,19 @@ export function withWorkEvidence(
   return {
     ...maps,
     current: { ...current, [fieldId]: { level, basis: "work", evidence: evidenceList } },
-    pendingCorrections: maps.pendingCorrections.filter((c) => c.fieldId !== fieldId),
+    pendingCorrections: otherCorrections,
   };
 }
 
 /** The participant agrees: the field takes the lower level, which now rests on work. */
 export function acceptCorrection(maps: ParticipantMaps, fieldId: FieldId): ParticipantMaps {
   const correction = maps.pendingCorrections.find((c) => c.fieldId === fieldId);
-  const entry = maps.current?.[fieldId];
-  if (!correction || !entry) return maps;
+  const onMap = maps.current?.[fieldId];
+  if (!correction || !onMap) return maps;
   return {
     ...maps,
-    current: { ...maps.current, [fieldId]: { ...entry, level: correction.to, basis: "work" } },
-    pendingCorrections: maps.pendingCorrections.filter((c) => c.fieldId !== fieldId),
+    current: { ...maps.current, [fieldId]: { ...onMap, level: correction.to, basis: "work" } },
+    pendingCorrections: withoutCorrection(maps, fieldId),
   };
 }
 
@@ -63,5 +67,21 @@ export function acceptCorrection(maps: ParticipantMaps, fieldId: FieldId): Parti
  * as a starting point, so the next work evidence on the field asks again.
  */
 export function declineCorrection(maps: ParticipantMaps, fieldId: FieldId): ParticipantMaps {
-  return { ...maps, pendingCorrections: maps.pendingCorrections.filter((c) => c.fieldId !== fieldId) };
+  return { ...maps, pendingCorrections: withoutCorrection(maps, fieldId) };
+}
+
+/**
+ * True when the participant kept their interview level against evidence from
+ * work: the level still rests on the interview, work evidence exists, and no
+ * question about it is waiting.
+ */
+export function keptInterviewLevel(maps: ParticipantMaps, fieldId: FieldId): boolean {
+  const onMap = maps.current?.[fieldId];
+  if (!onMap || onMap.basis !== "interview") return false;
+  const hasWorkEvidence = onMap.evidence.some((e) => e.source !== "interview");
+  return hasWorkEvidence && !maps.pendingCorrections.some((c) => c.fieldId === fieldId);
+}
+
+function withoutCorrection(maps: ParticipantMaps, fieldId: FieldId): LevelCorrection[] {
+  return maps.pendingCorrections.filter((c) => c.fieldId !== fieldId);
 }

@@ -3,9 +3,9 @@
 import { Card, LevelBadge, PageHeader, StubNote } from "@/components/ui";
 import { participantScreen } from "@/components/participantScreen";
 import { SKILL_AREAS, fieldsInArea } from "@/data/fields";
-import { levelOf, type ParticipantMaps } from "@/domain/skill-map";
-import { acceptCorrection, declineCorrection } from "@/domain/skill-map-evidence";
-import { withEntryFor, type Participant } from "@/domain/team";
+import { levelOf, type FieldId, type ParticipantMaps } from "@/domain/skill-map";
+import { acceptCorrection, declineCorrection, keptInterviewLevel } from "@/domain/skill-map-evidence";
+import { withParticipant, type Participant } from "@/domain/team";
 import { useSlice } from "@/state/store";
 import { LevelCorrectionCard } from "./LevelCorrectionCard";
 
@@ -30,10 +30,10 @@ function SkillMap({ participant }: { participant: Participant }) {
   const changeMaps = (change: (latest: ParticipantMaps) => ParticipantMaps) =>
     update((slice) => ({
       ...slice,
-      byParticipant: withEntryFor(slice.byParticipant, participant.id, change(slice.byParticipant[participant.id] ?? maps)),
+      byParticipant: withParticipant(slice.byParticipant, participant.id, change(slice.byParticipant[participant.id] ?? maps)),
     }));
   const toggleShared = () => changeMaps((latest) => ({ ...latest, shared: !latest.shared }));
-  const pendingFor = (fieldId: string) => maps.pendingCorrections.some((c) => c.fieldId === fieldId);
+  const pendingFor = (fieldId: FieldId) => maps.pendingCorrections.some((c) => c.fieldId === fieldId);
 
   return (
     <>
@@ -70,19 +70,19 @@ function SkillMap({ participant }: { participant: Participant }) {
           <Card key={area.id} title={area.label}>
             <ul className="space-y-4">
               {fieldsInArea(area.id).map((field) => {
-                const entry = levelOf(maps.entry, field.id);
-                const current = levelOf(maps.current, field.id);
+                const entryLevel = levelOf(maps.entry, field.id);
+                const currentLevel = levelOf(maps.current, field.id);
                 const evidence = maps.current?.[field.id]?.evidence ?? [];
                 return (
                   <li key={field.id}>
                     <div className="flex items-center justify-between gap-3">
                       <span className="font-medium">{field.label}</span>
                       <span className="flex shrink-0 items-center gap-1.5 text-stone-400">
-                        <LevelBadge level={entry} />
-                        {current !== entry ? (
+                        <LevelBadge level={entryLevel} />
+                        {currentLevel !== entryLevel ? (
                           <>
                             <span aria-label="now at">→</span>
-                            <LevelBadge level={current} />
+                            <LevelBadge level={currentLevel} />
                           </>
                         ) : null}
                       </span>
@@ -90,6 +90,12 @@ function SkillMap({ participant }: { participant: Participant }) {
                     <p className="mt-1 text-sm text-stone-500">{evidence.at(-1)?.text ?? field.description}</p>
                     {pendingFor(field.id) ? (
                       <p className="mt-1 text-xs font-medium text-amber-800">A change to this level waits for your answer above.</p>
+                    ) : null}
+                    {keptInterviewLevel(maps, field.id) ? (
+                      <p className="mt-1 text-xs text-stone-500">
+                        You kept the level from your entry interview, although your latest work points lower. The next
+                        piece of work on this field will ask again.
+                      </p>
                     ) : null}
                   </li>
                 );
@@ -99,7 +105,7 @@ function SkillMap({ participant }: { participant: Participant }) {
         ))}
       </div>
       <StubNote>
-        The before and after levels come from seeded data. Still to build: the map as a visual, the full evidence
+        The levels, the evidence and the level corrections come from seeded data. Still to build: the map as a visual, the full evidence
         per field, and the team view of the maps that were shared.
       </StubNote>
     </>
