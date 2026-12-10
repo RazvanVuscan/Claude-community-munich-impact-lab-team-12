@@ -4,11 +4,22 @@ import type { SkillLevel } from "@/domain/skill-map";
 
 /** Small shared building blocks, so the screens look like one product. */
 
-export function PageHeader({ title, intro, aside }: { title: string; intro?: string; aside?: ReactNode }) {
+/** `level` is "h2" when the screen sits below another screen's h1 on the same page. */
+export function PageHeader({
+  title,
+  intro,
+  aside,
+  level: Heading = "h1",
+}: {
+  title: string;
+  intro?: string;
+  aside?: ReactNode;
+  level?: "h1" | "h2";
+}) {
   return (
     <header className="mb-6 flex flex-wrap items-start justify-between gap-4">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
+        <Heading className="text-2xl font-semibold tracking-tight">{title}</Heading>
         {intro ? <p className="mt-1 max-w-2xl text-stone-600">{intro}</p> : null}
       </div>
       {aside}
