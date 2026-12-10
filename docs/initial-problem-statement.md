@@ -2,13 +2,13 @@
 
 Teams in the age of AI lack a shared understanding of what AI can do for each of their roles, and they do not know how to change the way they work. A team that has run Scrum with two-week sprints for years keeps running it exactly as before, even though a draft that used to take days now takes minutes. Where AI is used at all, one or two enthusiasts quietly use it while the rest of the team watches from the sidelines, so neither the capability nor a different way of working spreads.
 
-This hurts providers as much as their customers. By provider we mean the company that brings Claude to a customer, which is either the AI provider itself or a service provider working with it. A customer buys seats, but usage stays low and concentrated in a few people. Providers have documentation, courses and customer success teams, yet none of these makes a whole team change the way it works together, and none of them stays with the team once it is back in its daily work.
+This hurts providers as much as their customers. By provider we mean the company that brings Claude to a customer, which is either the AI provider itself or a service provider working with it. A customer buys seats, but usage stays low and concentrated in a few people. Providers have documentation, courses and customer success teams, yet none of these makes a whole team experience a different way of working together, and none of them stays with the team once it is back in its daily work.
 
 ## Our Answer
 
 We build a web platform that raises usage and adoption of AI in a team that already has it. It does so in two connected parts: a hackathon as the steep start, and a learning path that carries what the team learned into its real work. The provider sets the length of the learning path, and three months is the default.
 
-Both parts teach the same thing, an AI-native way of working. It is role-based, so it describes for each role in the team how that role works with AI. Its detailed definition is still open and will be added to this document.
+Both parts teach the same thing, an AI-native way of working. It is role-based, so it describes for each role in the team how that role works with AI. Its detailed definition is one of the open points below.
 
 ### The hackathon
 
@@ -32,7 +32,9 @@ Skill is shown as a skill map. Each field on the map is one concrete capability,
 
 The first map comes from an entry interview, a short chat that Claude holds with each participant in the platform before the hackathon. The platform then updates the map from the project data of the hackathon and, during the learning path, from the practice tasks. The comparison between the entry map and the later maps is the skill growth, and the open fields are what the learning path targets next.
 
-A map belongs to its participant. It is private by default, and each participant can choose to share it with the team, which is how the team builds a shared picture of who can do what. The customer's Learning and Development manager and the provider see results at team level only. These team-level results are built from every map, whether its owner shared it or not, and they never show a single person.
+A map belongs to its participant. It is private by default, and each participant can choose to share it with the team, which is how the team builds a shared picture of who can do what. The customer's Learning and Development manager and the provider see results at team level only. These team-level results are built from every map, whether its owner shared it or not, and they are meant to never show a single person. How that holds in very small teams is one of the open points below.
+
+Taken together, visibility works as follows. Each participant sees their own map, learning path and practice feedback. The team sees the maps that were shared and, during the hackathon, how each role used Claude. The facilitator also sees that hackathon view, which is the one exception to the rule that the provider sees team level only. Because the hackathon data also feeds the maps, the part of a private map that comes from the hackathon is visible to the team in practice.
 
 ## Who Buys It
 
@@ -46,7 +48,7 @@ On the day of the team's hackathon, success shows up in the team's demo of its p
 
 ## Open Points
 
-Three questions are not settled yet. The first is the detailed definition of the AI-native way of working for each role. The second is how the account reset works in practice: who starts it, how the participant consents, and where the copy of the original settings is kept until the restore. The third is how team-level results stay anonymous in very small teams, where a summary of four people can reveal one of them.
+Several questions are not settled yet. The first is the detailed definition of the AI-native way of working for each role. The second is how the account reset works in practice: which settings it clears, who starts it, how the participant consents, and how the original settings are preserved until the restore. The third is how team-level results stay anonymous in very small teams, where a summary of four people can reveal one of them, especially once some maps are shared and can be subtracted from the total. Tied to that are who besides the Learning and Development manager and the provider sees the team-level results, and how participants learn that a private map still feeds them. The last is whether the facilitator's view of the hackathon ends when the event does.
 
 ## Scope for the Impact Lab
 
