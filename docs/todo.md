@@ -2,9 +2,17 @@
 
 This file is the single list of planned, ongoing and finished work on the prototype. Each workstream has its own section, and a workstream edits only its own section, so that parallel work does not collide here. Within a section, tasks are in the order they should be done: a task that others depend on comes first. How the parts fit together is described in [architecture.md](architecture.md).
 
-## Skeleton
+## Dependencies between workstreams
 
-The skeleton is in place, and the issues from the review of PR #2 are fixed: every route checks who is looking, team results leave out missing maps, the seed data follows the evidence and open-field rules, and the key is read from a `.env` in the repository root. The production build and the linter pass. One thing is still open.
+The workstreams can start at the same time on the seeded data, but some tasks need another workstream's result before they work with live data:
+
+- Generating practice tasks needs the entry map from the interview and the hackathon evidence on the map, because the path targets the fields still at level `open`.
+- The skill map visual and the team results only show live growth once the interview writes the entry map and the hackathon writes evidence.
+- Practice feedback needs the generated practice tasks.
+
+So the first task of the entry interview and the first task of the hackathon cycle unblock the most work.
+
+## Skeleton
 
 - [ ] Verify a live Claude call. Done when, with `ANTHROPIC_API_KEY` in the root `.env`, a reply streams in the entry interview and the header shows "Claude live".
 
@@ -15,7 +23,7 @@ The skeleton is in place, and the issues from the review of PR #2 are fixed: eve
 
 ## Hackathon cycle
 
-- [ ] Write evidence to the skill map when a task is handed in. Done when handing in a task adds evidence to `current` for exactly the task's `capabilityIds` with `withEvidence`, the way the seed data does.
+- [ ] Write evidence to the skill map when a task is handed in. Done when handing in a task adds evidence to `current` for exactly the task's `fieldIds` with `withEvidence`, the way the seed data does.
 - [ ] Show the quiz of each learning unit. Done when a participant can answer it once per cycle and the answer is stored in `hackathon.quizAnswers`.
 - [ ] Let the facilitator move the team to the next cycle. Done when the facilitator's button changes `hackathon.currentCycleId` and every participant's view opens on the new cycle.
 - [ ] Show teammates' handed-in results. Done when a participant in cycle 3 can read every result handed in during cycles 1 and 2.
@@ -39,9 +47,19 @@ The skeleton is in place, and the issues from the review of PR #2 are fixed: eve
 ## Team results
 
 - [ ] Decide whether the team screen needs a chart or the provider's adoption report for the demo. Done when the decision is recorded here and, if yes, built.
+- [ ] Show the success measures of the hackathon day. Done when the team screen shows whether the team demoed its project and the team totals of the survey and the quizzes.
+
+## Out of scope for the prototype
+
+The problem statement asks for these, but the prototype stands in for them with demo controls. They stay here so that they are not lost.
+
+- Sign-in with the participant's existing Claude account, and the account reset before the hackathon with the restore afterwards. The "View as" switch stands in for accounts. Done when a participant signs in with Claude and the reset and restore follow the open point in the problem statement.
+- The learning path and its to-dos in the participant's day-to-day tools. Done when a practice task appears in a tool the team already uses with Claude.
+- The provider setting the length of the learning path. The length is a team setting, three months by default, with no screen to change it. Done when the provider can set it per team.
+- Claude usage in the team's day-to-day tools as a success measure of the learning path. Done when the team results show it at team level.
 
 ## Risks and open issues
 
 - The chat route of a public deployment is open to anyone who knows the address. See the deployment section of the architecture document.
-- Team-level results of five people can reveal a single person. In the "after" demo data two maps are shared, so subtracting them from the team totals narrows the private maps down further. This is an open point in the problem statement and the prototype does nothing about it.
-- Whether the facilitator's view of the hackathon ends when the event does is an open point in the problem statement. The prototype keeps it open: in the "after" demo data the facilitator still sees how each role used Claude.
+- Team-level results of five people can reveal a single person. In the "after" demo data two maps are shared, so subtracting them from the team totals narrows the private maps down further. The facilitator has a second way in: they see both the per-role hackathon view and the team results, and with one person per role and evidence that follows the handed-in tasks, the two together point to individual levels. This is an open point in the problem statement and the prototype does nothing about it.
+- Whether the facilitator's view of the hackathon ends when the event does is an open point in the problem statement. The prototype keeps it open: in the "after" demo data the facilitator still sees how each role used Claude. The same question applies to the team, which the problem statement gives this view "during the hackathon"; in the "after" demo data participants still see it too.

@@ -4,17 +4,13 @@ import Link from "next/link";
 import { NAV_ITEMS, canView } from "@/app/navigation";
 import { Card, PageHeader } from "@/components/ui";
 import { HACKATHON } from "@/data/hackathon";
-import { TEAM, roleById } from "@/data/team";
+import { TEAM, describeViewer } from "@/data/team";
 import { useViewer } from "@/state/store";
 
 /** The start of the demo path: who is looking, and the screens open to that view. */
 export function HomeScreen() {
-  const { viewer, participant } = useViewer();
-  const who = participant
-    ? `${participant.name}, ${roleById(participant.roleId)?.label}`
-    : viewer.kind === "facilitator"
-      ? `${TEAM.facilitatorName}, facilitator from ${TEAM.provider}`
-      : `${TEAM.lndManagerName}, L&D manager at ${TEAM.customer}`;
+  const { viewer } = useViewer();
+  const who = describeViewer(viewer);
   const items = NAV_ITEMS.filter((item) => canView(item.href, viewer.kind));
 
   return (

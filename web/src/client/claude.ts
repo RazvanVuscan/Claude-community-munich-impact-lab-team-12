@@ -13,13 +13,11 @@ export interface ChatResult {
 export async function streamChat(
   body: ChatRequestBody,
   onText: (textSoFar: string) => void = () => {},
-  signal?: AbortSignal,
 ): Promise<ChatResult> {
   const response = await fetch("/api/claude/chat", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
-    signal,
   });
   if (!response.ok || !response.body) {
     throw new Error(`The chat request failed with status ${response.status}.`);

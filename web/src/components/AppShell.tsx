@@ -3,10 +3,10 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
-import { NAV_ITEMS, canView } from "@/app/navigation";
+import { NAV_ITEMS, canView, navItemFor } from "@/app/navigation";
 import { DEMO_PRESETS, type DemoPreset } from "@/data/presets";
 import { TEAM, roleById } from "@/data/team";
-import type { Viewer } from "@/domain/team";
+import { viewerFromKey, viewerKey } from "@/domain/team";
 import { useDemoPreset, useViewer } from "@/state/store";
 import { Card } from "./ui";
 
@@ -29,7 +29,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           </Link>
           <nav className="flex flex-wrap gap-1 text-sm">
             {items.map((item) => {
-              const active = pathname.startsWith(item.href);
+              const active = navItemFor(pathname)?.href === item.href;
               return (
                 <Link
                   key={item.href}
@@ -67,20 +67,12 @@ function NotInThisView() {
 
 const SELECT = "rounded-md border border-stone-300 bg-white px-2 py-1.5 text-sm";
 
-function viewerValue(viewer: Viewer): string {
-  return viewer.kind === "participant" ? viewer.participantId : viewer.kind;
-}
-
 function ViewerSwitcher() {
   const { viewer, setViewer } = useViewer();
-  const onChange = (value: string) => {
-    if (value === "facilitator" || value === "lnd") setViewer({ kind: value });
-    else setViewer({ kind: "participant", participantId: value });
-  };
   return (
     <label className="flex items-center gap-1.5 text-stone-500">
       View as
-      <select name="view-as" className={SELECT} value={viewerValue(viewer)} onChange={(e) => onChange(e.target.value)}>
+      <select name="view-as" className={SELECT} value={viewerKey(viewer)} onChange={(e) => setViewer(viewerFromKey(e.target.value))}>
         <optgroup label={TEAM.name}>
           {TEAM.participants.map((p) => (
             <option key={p.id} value={p.id}>

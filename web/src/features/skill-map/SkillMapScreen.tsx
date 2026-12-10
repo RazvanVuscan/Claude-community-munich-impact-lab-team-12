@@ -1,16 +1,13 @@
 "use client";
 
 import { Card, LevelBadge, PageHeader, StubNote } from "@/components/ui";
-import { SKILL_AREAS, capabilitiesInArea } from "@/data/capabilities";
+import { participantScreen } from "@/components/participantScreen";
+import { SKILL_AREAS, fieldsInArea } from "@/data/fields";
 import { growth, levelOf } from "@/domain/skill-map";
-import type { Participant } from "@/domain/team";
-import { useSlice, useViewer } from "@/state/store";
+import { withEntryFor, type Participant } from "@/domain/team";
+import { useSlice } from "@/state/store";
 
-export function SkillMapScreen() {
-  const { participant } = useViewer();
-  // AppShell opens this screen only in a participant's view.
-  return participant ? <SkillMap participant={participant} /> : null;
-}
+export const SkillMapScreen = participantScreen(SkillMap);
 
 function SkillMap({ participant }: { participant: Participant }) {
   const [skillMaps, update] = useSlice("skillMaps");
@@ -30,14 +27,14 @@ function SkillMap({ participant }: { participant: Participant }) {
   const toggleShared = () =>
     update((slice) => ({
       ...slice,
-      byParticipant: { ...slice.byParticipant, [participant.id]: { ...maps, shared: !maps.shared } },
+      byParticipant: withEntryFor(slice.byParticipant, participant.id, { ...maps, shared: !maps.shared }),
     }));
 
   return (
     <>
       <PageHeader
         title="Your skill map"
-        intro="Each field is one capability. A level is backed by evidence, so the map shows what you have done."
+        intro="Each field is one concrete thing you can do with Claude. A level is backed by evidence, so the map shows what you have done."
         aside={
           <div className="max-w-xs text-sm text-stone-600">
             <label className="flex items-center gap-2">
@@ -55,17 +52,17 @@ function SkillMap({ participant }: { participant: Participant }) {
         {SKILL_AREAS.map((area) => (
           <Card key={area.id} title={area.label}>
             <ul className="space-y-4">
-              {capabilitiesInArea(area.id).map((capability) => {
-                const entry = levelOf(maps.entry, capability.id);
-                const current = levelOf(maps.current, capability.id);
-                const evidence = maps.current?.[capability.id]?.evidence ?? [];
+              {fieldsInArea(area.id).map((field) => {
+                const entry = levelOf(maps.entry, field.id);
+                const current = levelOf(maps.current, field.id);
+                const evidence = maps.current?.[field.id]?.evidence ?? [];
                 return (
-                  <li key={capability.id}>
+                  <li key={field.id}>
                     <div className="flex items-center justify-between gap-3">
-                      <span className="font-medium">{capability.label}</span>
+                      <span className="font-medium">{field.label}</span>
                       <span className="flex shrink-0 items-center gap-1.5 text-stone-400">
                         <LevelBadge level={entry} />
-                        {growth(maps.entry, maps.current, capability.id) > 0 ? (
+                        {growth(maps.entry, maps.current, field.id) > 0 ? (
                           <>
                             <span aria-label="grew to">→</span>
                             <LevelBadge level={current} />
@@ -73,7 +70,7 @@ function SkillMap({ participant }: { participant: Participant }) {
                         ) : null}
                       </span>
                     </div>
-                    <p className="mt-1 text-sm text-stone-500">{evidence.at(-1)?.text ?? capability.description}</p>
+                    <p className="mt-1 text-sm text-stone-500">{evidence.at(-1)?.text ?? field.description}</p>
                   </li>
                 );
               })}

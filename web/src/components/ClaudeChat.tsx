@@ -3,7 +3,6 @@
 import { useEffect, useRef, useState } from "react";
 import { streamChat } from "@/client/claude";
 import { chatMessage, type ChatMessage, type ChatTurn } from "@/domain/chat";
-import type { Effort } from "@/server/chat-protocol";
 import { Button } from "./ui";
 
 /**
@@ -16,12 +15,9 @@ export interface ClaudeChatProps {
   system: string;
   messages: ChatMessage[];
   onMessagesChange: (messages: ChatMessage[]) => void;
-  /** Called once per finished reply, with the whole conversation. */
-  onReply?: (messages: ChatMessage[]) => void;
   placeholder?: string;
   /** What Claude says in demo mode, given the conversation so far. */
   mockReply?: (messages: ChatMessage[]) => string;
-  effort?: Effort;
   disabled?: boolean;
 }
 
@@ -32,7 +28,7 @@ function toApiMessages(messages: ChatMessage[]): ChatTurn[] {
 }
 
 export function ClaudeChat(props: ClaudeChatProps) {
-  const { system, messages, onMessagesChange, onReply, mockReply, effort, disabled } = props;
+  const { system, messages, onMessagesChange, mockReply, disabled } = props;
   const [draft, setDraft] = useState("");
   const [pending, setPending] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -52,12 +48,11 @@ export function ClaudeChat(props: ClaudeChatProps) {
     setPending("");
     try {
       const reply = await streamChat(
-        { system, messages: toApiMessages(next), effort, mockReply: mockReply?.(next) },
+        { system, messages: toApiMessages(next), mockReply: mockReply?.(next) },
         setPending,
       );
       const all = [...next, chatMessage("assistant", reply.text)];
       onMessagesChange(all);
-      onReply?.(all);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "The request failed.");
     } finally {

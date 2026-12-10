@@ -23,7 +23,7 @@ export const NAV_ITEMS: NavItem[] = [
 ];
 
 /** The screen a path belongs to. The home page belongs to none. */
-function navItemFor(pathname: string): NavItem | undefined {
+export function navItemFor(pathname: string): NavItem | undefined {
   return NAV_ITEMS.find((item) => pathname === item.href || pathname.startsWith(`${item.href}/`));
 }
 

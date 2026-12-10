@@ -1,4 +1,6 @@
-import type { Progress } from "./progress";
+import type { FieldId } from "./skill-map";
+import type { ParticipantId } from "./team";
+import type { WorkStatus } from "./work-status";
 
 /**
  * The learning path carries the hackathon into real work. Practice tasks follow
@@ -16,21 +18,24 @@ export interface PracticeTask {
   title: string;
   description: string;
   /** The skill map field this task targets. It was at level "open" when the path was built. */
-  capabilityId: string;
+  fieldId: FieldId;
   /** The sprint challenge the task is built around, if any. */
   sprintChallengeId: string | null;
-  status: Progress;
+  status: WorkStatus;
   /** What the participant did, in their own words. */
   submission: string | null;
   /** Claude's feedback on the practice. Only the participant sees it. */
   feedback: string | null;
 }
 
+/** Three months, the length a learning path has unless the provider sets another. */
+export const DEFAULT_LEARNING_PATH_WEEKS = 12;
+
 export interface LearningPathState {
-  /** The provider sets the length; three months is the default. */
+  /** Copied from the team when the path is built. */
   lengthWeeks: number;
   sprintChallenges: SprintChallenge[];
-  byParticipant: Record<string, PracticeTask[]>;
+  byParticipant: Record<ParticipantId, PracticeTask[]>;
 }
 
 /** Share of practice tasks that are done, as a whole percentage. */

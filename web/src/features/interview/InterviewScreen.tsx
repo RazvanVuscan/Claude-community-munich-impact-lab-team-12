@@ -3,24 +3,21 @@
 import Link from "next/link";
 import { ClaudeChat } from "@/components/ClaudeChat";
 import { Button, Card, PageHeader, StatusPill, StubNote } from "@/components/ui";
+import { participantScreen } from "@/components/participantScreen";
 import { DEMO_DATES } from "@/data/demo-clock";
 import { roleById } from "@/data/team";
 import type { ChatMessage } from "@/domain/chat";
 import { EMPTY_INTERVIEW } from "@/domain/interview";
-import { progressAfterActivity } from "@/domain/progress";
+import { statusAfterActivity } from "@/domain/work-status";
 import { EMPTY_PARTICIPANT_MAPS } from "@/domain/skill-map";
-import type { Participant } from "@/domain/team";
-import { useSlice, useViewer } from "@/state/store";
+import { withEntryFor, type Participant } from "@/domain/team";
+import { useSlice } from "@/state/store";
 import { INTERVIEW_OPENING, interviewMockReply, interviewSystemPrompt } from "./prompts";
 
 /** Claude opens the interview, so a new conversation starts with this turn. */
 const OPENING_TURN: ChatMessage = { role: "assistant", content: INTERVIEW_OPENING, at: DEMO_DATES.interview };
 
-export function InterviewScreen() {
-  const { participant } = useViewer();
-  // AppShell opens this screen only in a participant's view.
-  return participant ? <Interview participant={participant} /> : null;
-}
+export const InterviewScreen = participantScreen(Interview);
 
 function Interview({ participant }: { participant: Participant }) {
   const [interviews, updateInterviews] = useSlice("interview");
@@ -32,23 +29,20 @@ function Interview({ participant }: { participant: Participant }) {
   const save = (next: ChatMessage[]) =>
     updateInterviews((slice) => ({
       ...slice,
-      byParticipant: {
-        ...slice.byParticipant,
-        [participant.id]: { status: progressAfterActivity(interview.status), messages: next },
-      },
+      byParticipant: withEntryFor(slice.byParticipant, participant.id, { status: statusAfterActivity(interview.status), messages: next }),
     }));
 
   const finish = () => {
     updateInterviews((slice) => ({
       ...slice,
-      byParticipant: { ...slice.byParticipant, [participant.id]: { status: "done", messages } },
+      byParticipant: withEntryFor(slice.byParticipant, participant.id, { status: "done", messages }),
     }));
     // The baseline starts empty here; deriving it from the transcript is the interview workstream's job.
     updateMaps((slice) => {
       const maps = slice.byParticipant[participant.id] ?? EMPTY_PARTICIPANT_MAPS;
       return {
         ...slice,
-        byParticipant: { ...slice.byParticipant, [participant.id]: { ...maps, entry: maps.entry ?? {}, current: maps.current ?? {} } },
+        byParticipant: withEntryFor(slice.byParticipant, participant.id, { ...maps, entry: maps.entry ?? {}, current: maps.current ?? {} }),
       };
     });
   };

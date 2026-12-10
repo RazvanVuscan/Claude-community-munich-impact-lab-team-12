@@ -1,16 +1,13 @@
 "use client";
 
 import { Card, PageHeader, StatusPill, StubNote } from "@/components/ui";
-import { capabilityById } from "@/data/capabilities";
+import { participantScreen } from "@/components/participantScreen";
+import { fieldById } from "@/data/fields";
 import { completionPercent } from "@/domain/learning-path";
 import type { Participant } from "@/domain/team";
-import { useSlice, useViewer } from "@/state/store";
+import { useSlice } from "@/state/store";
 
-export function LearningPathScreen() {
-  const { participant } = useViewer();
-  // AppShell opens this screen only in a participant's view.
-  return participant ? <LearningPath participant={participant} /> : null;
-}
+export const LearningPathScreen = participantScreen(LearningPath);
 
 function LearningPath({ participant }: { participant: Participant }) {
   const [path] = useSlice("learningPath");
@@ -41,7 +38,7 @@ function LearningPath({ participant }: { participant: Participant }) {
               </div>
               <p className="mt-2 text-sm text-stone-600">{task.description}</p>
               <p className="mt-2 text-sm text-stone-500">
-                Targets: {capabilityById(task.capabilityId)?.label}
+                Targets: {fieldById(task.fieldId)?.label}
                 {task.sprintChallengeId ? `. Sprint challenge: ${challengeText(task.sprintChallengeId)}` : ""}
               </p>
               {task.feedback ? (

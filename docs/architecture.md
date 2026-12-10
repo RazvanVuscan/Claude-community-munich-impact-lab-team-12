@@ -21,8 +21,8 @@ There is no database. State lives in the browser and is saved to `localStorage`,
 | `app/` | Routes. Each page only renders its feature's screen. `navigation.ts` lists the screens and which views may open them. |
 | `app/api/claude/` | The server routes that call Claude. |
 | `features/<name>/` | One folder per feature: its screen, its prompts and anything only it needs. |
-| `domain/` | Types and pure functions, one file per feature slice, plus `chat.ts` and `progress.ts`, which several slices share. |
-| `data/` | Seeded demo data: the team, the skill map fields, the hackathon, and one seed file per slice. |
+| `domain/` | Types and pure functions. Each feature slice has one file, and `team-results.ts` computes the team-level figures from the slices. `team.ts` (people, roles and views), `chat.ts` and `work-status.ts` are shared by all of them. |
+| `data/` | Seeded demo data: the team, the skill map fields in `fields.ts`, the hackathon, and one seed file per slice. `seed-map-evidence.ts` builds the seeded maps from entry levels and evidence. |
 | `state/` | The store: `app-state.ts` defines the state, `store.ts` the hooks. |
 | `server/` | `claude.ts`, the only module that talks to the Claude API, and `chat-protocol.ts`, the request types and wire format that `client/` and `components/` import as well. |
 | `client/` | Browser helpers that call the app's own routes. |
@@ -32,15 +32,17 @@ There is no database. State lives in the browser and is saved to `localStorage`,
 
 `AppState` has one slice per feature: `interview`, `hackathon`, `skillMaps` and `learningPath`. A screen reads and changes its slice with `useSlice("hackathon")`, which returns the slice and an update function. The update function receives the latest slice, so it is safe to call after a streamed reply. `useViewer()` returns who is looking, and `useAppState()` returns everything for screens that combine slices, such as the team results.
 
+Hackathon work is stored per participant, `hackathon.taskRuns[taskId][participantId]`, because a team can have several people in one role and each of them works on the role task. Use `runOf()` and `withRun()` from `domain/hackathon.ts` to read and change a run.
+
 The skill map is the contract between the features. The interview writes the baseline to `skillMaps.byParticipant[id].entry`, the hackathon and the learning path add evidence to `current` with `withEvidence()` from `domain/skill-map.ts`, and the skill map and team screens only read. A level only moves up, and every level carries the evidence behind it.
 
-The seed data keeps to the same contract. Hackathon evidence on a map comes only from the fields that the participant's handed-in role tasks target, and each practice task targets a field that was still at level `open` after the hackathon.
+The seed data keeps to the same contract. Hackathon evidence on a map comes only from the fields that the participant's handed-in role tasks target. Each practice task targets a field that was still at level `open` after the hackathon, and every finished practice task adds evidence to its field. The length of the learning path comes from the team, where the provider sets it.
 
 When the shape of `AppState` changes, raise `STATE_VERSION` in `state/app-state.ts`, so browsers drop saved state that no longer fits.
 
 ## Who sees what
 
-Each entry in `NAV_ITEMS` in `app/navigation.ts` lists the views that may open its screen, and `canView()` there is the one rule built on that list. The menu, the home page and the route guard in `AppShell` all ask it, so a screen hidden from the menu is also closed to anyone who types its address. Participant screens can therefore rely on a participant being present.
+Each entry in `NAV_ITEMS` in `app/navigation.ts` lists the views that may open its screen, and `canView()` there is the one rule built on that list. The menu, the home page and the route guard in `AppShell` all ask it, so a screen hidden from the menu is also closed to anyone who types its address. Participant screens can therefore rely on a participant being present; wrap them with `participantScreen()` from `components/participantScreen.tsx`, which passes the participant in.
 
 | Screen | Participant | Facilitator | L&D manager |
 | --- | --- | --- | --- |
@@ -70,11 +72,11 @@ The five workstreams can run at the same time, because each one owns its folder 
 | --- | --- | --- | --- |
 | Entry interview | `/interview` | `features/interview/`, `domain/interview.ts`, `data/seed-interview.ts` | The chat works. `finish()` in `InterviewScreen.tsx` writes an empty baseline where the derived map belongs. |
 | Hackathon cycle | `/hackathon` | `features/hackathon/`, `domain/hackathon.ts`, `data/hackathon.ts`, `data/seed-hackathon.ts` | One task per role and cycle works with Claude. The quiz data is seeded but not shown. |
-| Skill map | `/skill-map` | `features/skill-map/`, `domain/skill-map.ts`, `data/capabilities.ts`, `data/seed-skill-maps.ts` | Before and after levels render as a list. |
+| Skill map | `/skill-map` | `features/skill-map/`, `domain/skill-map.ts`, `data/fields.ts`, `data/seed-skill-maps.ts`, `data/seed-map-evidence.ts` | Before and after levels render as a list. |
 | Learning path | `/learning-path` | `features/learning-path/`, `domain/learning-path.ts`, `data/seed-learning-path.ts` | Seeded tasks and feedback render as a list. |
-| Team results | `/team` | `features/team/` | Distributions per field, entry compared with today, from every map that exists. |
+| Team results | `/team` | `features/team/`, `domain/team-results.ts` | Figures and distributions per field, entry compared with today, from every map that exists. |
 
-To keep the workstreams from colliding, each one changes only what it owns. The home page in `features/home/` belongs to the shell, together with the shared files in `components/`, `state/`, `server/`, `client/`, `domain/chat.ts`, `domain/progress.ts` and `app/navigation.ts`; in those, a workstream adds and does not rewrite. Something only one feature needs belongs in that feature's folder. A new server route goes under `app/api/<feature>/`.
+To keep the workstreams from colliding, each one changes only what it owns. The home page in `features/home/` belongs to the shell, together with the shared files in `components/`, `state/`, `server/`, `client/`, `app/navigation.ts`, `domain/team.ts`, `domain/chat.ts`, `domain/work-status.ts`, `data/team.ts`, `data/presets.ts` and `data/demo-clock.ts`; in those, a workstream adds and does not rewrite. Something only one feature needs belongs in that feature's folder. A new server route goes under `app/api/<feature>/`.
 
 ## Deploying
 

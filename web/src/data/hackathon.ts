@@ -1,17 +1,17 @@
 import type { Cycle, Hackathon, RoleTask } from "@/domain/hackathon";
 import type { RoleId } from "@/domain/team";
 
-type TaskSeed = [roleId: RoleId, title: string, brief: string, deliverable: string, capabilityIds: string[]];
+type TaskSeed = [roleId: RoleId, title: string, brief: string, expectedResult: string, fieldIds: string[]];
 
 function tasks(cycleId: string, seeds: TaskSeed[]): RoleTask[] {
-  return seeds.map(([roleId, title, brief, deliverable, capabilityIds]) => ({
+  return seeds.map(([roleId, title, brief, expectedResult, fieldIds]) => ({
     id: `${cycleId}-${roleId}`,
     cycleId,
     roleId,
     title,
     brief,
-    deliverable,
-    capabilityIds,
+    expectedResult,
+    fieldIds,
   }));
 }
 
@@ -39,11 +39,11 @@ const CYCLES: Cycle[] = [
       },
     },
     tasks: tasks("cycle-1", [
-      ["product-owner", "Write the canteen vision", "Brief Claude to draft a one-page vision for the Mars canteen with three measurable goals for launch day.", "One-page vision with three goals", ["cap-context", "cap-draft"]],
-      ["developer", "Sketch the ordering data model", "Brief Claude to propose the data model for the ordering app: colonists, dishes, orders and pickup slots.", "Data model with entities and relations", ["cap-context", "cap-draft"]],
-      ["designer", "Draft the ordering flow", "Brief Claude to outline the ordering flow in five screens for a colonist wearing gloves.", "Five-screen flow with one line per screen", ["cap-context", "cap-examples"]],
-      ["qa", "List what breaks at lunch rush", "Brief Claude to find the risks when 120 people order within ten minutes.", "Ranked risk list", ["cap-context", "cap-analyse"]],
-      ["analyst", "Estimate demand per dish", "Brief Claude to estimate daily demand per dish from the colony roster and shift plan.", "Demand table with assumptions", ["cap-context", "cap-analyse"]],
+      ["product-owner", "Write the canteen vision", "Brief Claude to draft a one-page vision for the Mars canteen with three measurable goals for launch day.", "One-page vision with three goals", ["context", "draft"]],
+      ["developer", "Sketch the ordering data model", "Brief Claude to propose the data model for the ordering app: colonists, dishes, orders and pickup slots.", "Data model with entities and relations", ["context", "draft"]],
+      ["designer", "Draft the ordering flow", "Brief Claude to outline the ordering flow in five screens for a colonist wearing gloves.", "Five-screen flow with one line per screen", ["context", "examples"]],
+      ["qa", "List what breaks at lunch rush", "Brief Claude to find the risks when 120 people order within ten minutes.", "Ranked risk list", ["context", "analyse"]],
+      ["analyst", "Estimate demand per dish", "Brief Claude to estimate daily demand per dish from the colony roster and shift plan.", "Demand table with assumptions", ["context", "analyse"]],
     ]),
   },
   {
@@ -65,11 +65,11 @@ const CYCLES: Cycle[] = [
       },
     },
     tasks: tasks("cycle-2", [
-      ["product-owner", "Turn the vision into a backlog", "Have Claude derive a prioritised backlog from your vision, then challenge the order.", "Backlog of ten items in priority order", ["cap-iterate", "cap-verify"]],
-      ["developer", "Generate and review the order API", "Have Claude write the order endpoint, then review it for the lunch-rush risks.", "Reviewed endpoint with your review notes", ["cap-iterate", "cap-verify"]],
-      ["designer", "Critique and improve the flow", "Ask Claude to critique the five screens against the glove constraint and improve them.", "Second version of the flow with changes marked", ["cap-iterate", "cap-verify"]],
-      ["qa", "Write test cases from the risks", "Turn the top five risks into test cases and remove the ones that test nothing.", "Test cases for the top five risks", ["cap-draft", "cap-verify"]],
-      ["analyst", "Challenge the demand estimate", "Ask Claude to attack its own estimate, then correct the weakest assumption.", "Revised estimate with what changed", ["cap-verify", "cap-iterate"]],
+      ["product-owner", "Turn the vision into a backlog", "Have Claude derive a prioritised backlog from your vision, then challenge the order.", "Backlog of ten items in priority order", ["iterate", "verify"]],
+      ["developer", "Generate and review the order API", "Have Claude write the order endpoint, then review it for the lunch-rush risks.", "Reviewed endpoint with your review notes", ["iterate", "verify"]],
+      ["designer", "Critique and improve the flow", "Ask Claude to critique the five screens against the glove constraint and improve them.", "Second version of the flow with changes marked", ["iterate", "verify"]],
+      ["qa", "Write test cases from the risks", "Turn the top five risks into test cases and remove the ones that test nothing.", "Test cases for the top five risks", ["draft", "verify"]],
+      ["analyst", "Challenge the demand estimate", "Ask Claude to attack its own estimate, then correct the weakest assumption.", "Revised estimate with what changed", ["verify", "iterate"]],
     ]),
   },
   {
@@ -91,11 +91,11 @@ const CYCLES: Cycle[] = [
       },
     },
     tasks: tasks("cycle-3", [
-      ["product-owner", "Assemble the launch plan", "Combine the backlog, the flow, the test cases and the estimate into a launch plan for day one.", "Launch plan for the demo", ["cap-handover", "cap-split"]],
-      ["developer", "Adapt the API to the flow", "Take the designer's second flow and adjust the endpoint to match it.", "Updated endpoint and a change note", ["cap-handover", "cap-loops"]],
-      ["designer", "Design the demo screen", "Use the backlog's top item to design the one screen the team will demo.", "Demo screen description", ["cap-handover", "cap-loops"]],
-      ["qa", "Run a release check", "Check the launch plan against your test cases and name what blocks the launch.", "Go or no-go with reasons", ["cap-handover", "cap-split"]],
-      ["analyst", "Specify the launch dashboard", "Turn the revised estimate into the three numbers the colony watches on day one.", "Dashboard specification", ["cap-handover", "cap-reuse"]],
+      ["product-owner", "Assemble the launch plan", "Combine the backlog, the flow, the test cases and the estimate into a launch plan for day one.", "Launch plan for the demo", ["handover", "split"]],
+      ["developer", "Adapt the API to the flow", "Take the designer's second flow and adjust the endpoint to match it.", "Updated endpoint and a change note", ["handover", "loops"]],
+      ["designer", "Design the demo screen", "Use the backlog's top item to design the one screen the team will demo.", "Demo screen description", ["handover", "loops"]],
+      ["qa", "Run a release check", "Check the launch plan against your test cases and name what blocks the launch.", "Go or no-go with reasons", ["handover", "split"]],
+      ["analyst", "Specify the launch dashboard", "Turn the revised estimate into the three numbers the colony watches on day one.", "Dashboard specification", ["handover", "reuse"]],
     ]),
   },
 ];

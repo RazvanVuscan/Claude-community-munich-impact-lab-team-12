@@ -5,8 +5,8 @@ import { ClaudeChat } from "@/components/ClaudeChat";
 import { Button, Card, PageHeader, StatusPill, StubNote } from "@/components/ui";
 import { HACKATHON } from "@/data/hackathon";
 import { TEAM, roleById } from "@/data/team";
-import { promptCount, type Cycle, type RoleTask, type TaskRun } from "@/domain/hackathon";
-import { progressAfterActivity } from "@/domain/progress";
+import { promptCount, runOf, withRun, type Cycle, type RoleTask, type TaskRun } from "@/domain/hackathon";
+import { statusAfterActivity } from "@/domain/work-status";
 import type { Participant } from "@/domain/team";
 import { useSlice, useViewer } from "@/state/store";
 import { taskMockReply, taskSystemPrompt } from "./prompts";
@@ -61,10 +61,10 @@ function MyTask({ participant, cycle }: { participant: Participant; cycle: Cycle
   const [hackathon, update] = useSlice("hackathon");
   const task = cycle.tasks.find((t) => t.roleId === participant.roleId);
   if (!task) return <Card>No task for this role in this cycle.</Card>;
-  const run: TaskRun = hackathon.taskRuns[task.id] ?? { taskId: task.id, participantId: participant.id, status: "not-started", messages: [], output: null };
+  const run = runOf(hackathon, task.id, participant.id);
   const role = roleById(participant.roleId);
   const saveRun = (change: Partial<TaskRun>) =>
-    update((slice) => ({ ...slice, taskRuns: { ...slice.taskRuns, [task.id]: { ...run, ...change } } }));
+    update((slice) => withRun(slice, { ...runOf(slice, task.id, participant.id), ...change }));
   const lastReply = [...run.messages].reverse().find((m) => m.role === "assistant");
 
   return (
@@ -73,14 +73,14 @@ function MyTask({ participant, cycle }: { participant: Participant; cycle: Cycle
         <div>
           <h3 className="font-semibold">{task.title}</h3>
           <p className="mt-1 text-sm text-stone-600">{task.brief}</p>
-          <p className="mt-1 text-sm text-stone-600">You hand in: {task.deliverable}.</p>
+          <p className="mt-1 text-sm text-stone-600">You hand in: {task.expectedResult}.</p>
         </div>
         <StatusPill status={run.status} />
       </div>
       <ClaudeChat
         system={taskSystemPrompt(participant, role, task)}
         messages={run.messages}
-        onMessagesChange={(messages) => saveRun({ messages, status: progressAfterActivity(run.status) })}
+        onMessagesChange={(messages) => saveRun({ messages, status: statusAfterActivity(run.status) })}
         mockReply={() => taskMockReply(task)}
         placeholder="Brief Claude on your task"
       />
@@ -123,7 +123,7 @@ function TeamUsage({ cycle }: { cycle: Cycle }) {
                 <td className="py-2">{roleById(p.roleId)?.label}</td>
                 <td className="py-2">{task?.title}</td>
                 <td className="py-2">
-                  <StatusPill status={(task && hackathon.taskRuns[task.id]?.status) ?? "not-started"} />
+                  <StatusPill status={task ? runOf(hackathon, task.id, p.id).status : "not-started"} />
                 </td>
                 <td className="py-2 text-right tabular-nums">{promptCount(hackathon, p.id)}</td>
               </tr>

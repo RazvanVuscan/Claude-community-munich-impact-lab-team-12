@@ -1,9 +1,9 @@
-import { CAPABILITIES } from "@/data/capabilities";
+import { FIELDS } from "@/data/fields";
 import type { Participant, Role } from "@/domain/team";
 
 /** System prompt for the entry interview. Kept here so the wording can evolve with the feature. */
 export function interviewSystemPrompt(participant: Participant, role: Role | undefined): string {
-  const fields = CAPABILITIES.map((c) => `- ${c.label}: ${c.description}`).join("\n");
+  const fields = FIELDS.map((c) => `- ${c.label}: ${c.description}`).join("\n");
   return [
     `You are holding a short entry interview with ${participant.name}, a ${role?.label ?? "team member"}, before a team hackathon about working with AI.`,
     `Their role: ${role?.focus ?? "not specified"}.`,

@@ -1,6 +1,7 @@
 import type { ChatMessage } from "./chat";
-import type { Progress } from "./progress";
-import type { RoleId } from "./team";
+import type { WorkStatus } from "./work-status";
+import type { FieldId } from "./skill-map";
+import type { ParticipantId, RoleId } from "./team";
 
 /**
  * The hackathon runs in short cycles. Each cycle opens with a learning unit,
@@ -26,9 +27,9 @@ export interface RoleTask {
   title: string;
   brief: string;
   /** What the participant hands to the team at the end of the cycle. */
-  deliverable: string;
+  expectedResult: string;
   /** Skill map fields this task produces evidence for. */
-  capabilityIds: string[];
+  fieldIds: FieldId[];
 }
 
 export interface Cycle {
@@ -55,24 +56,42 @@ export interface Hackathon {
 /** One participant's work on one role task, including every turn with Claude. */
 export interface TaskRun {
   taskId: string;
-  participantId: string;
-  status: Progress;
+  participantId: ParticipantId;
+  status: WorkStatus;
   messages: ChatMessage[];
-  /** The deliverable the participant handed in. */
+  /** The result the participant handed in. */
   output: string | null;
 }
 
 export interface HackathonState {
   currentCycleId: string;
-  /** Keyed by task id. Each role task belongs to exactly one participant. */
-  taskRuns: Record<string, TaskRun>;
+  /**
+   * Task id to participant id to that participant's run. A team can have
+   * several people in one role, and each of them works on the role task.
+   */
+  taskRuns: Record<string, Record<ParticipantId, TaskRun>>;
   /** Cycle id to participant id to the chosen option index. */
   quizAnswers: Record<string, Record<string, number>>;
 }
 
+/** A participant's run of a role task, or a fresh one if they have not started. */
+export function runOf(state: HackathonState, taskId: string, participantId: ParticipantId): TaskRun {
+  return state.taskRuns[taskId]?.[participantId] ?? { taskId, participantId, status: "not-started", messages: [], output: null };
+}
+
+/** Returns a copy of the state with one run replaced. */
+export function withRun(state: HackathonState, run: TaskRun): HackathonState {
+  const runs = { ...state.taskRuns[run.taskId], [run.participantId]: run };
+  return { ...state, taskRuns: { ...state.taskRuns, [run.taskId]: runs } };
+}
+
+export function allRuns(state: HackathonState): TaskRun[] {
+  return Object.values(state.taskRuns).flatMap((runs) => Object.values(runs));
+}
+
 /** How many prompts a participant sent to Claude during the hackathon. */
-export function promptCount(state: HackathonState, participantId: string): number {
-  return Object.values(state.taskRuns)
+export function promptCount(state: HackathonState, participantId: ParticipantId): number {
+  return allRuns(state)
     .filter((run) => run.participantId === participantId)
     .reduce((sum, run) => sum + run.messages.filter((m) => m.role === "user").length, 0);
 }

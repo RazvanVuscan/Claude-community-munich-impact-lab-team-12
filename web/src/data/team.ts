@@ -1,4 +1,5 @@
-import type { Team } from "@/domain/team";
+import { DEFAULT_LEARNING_PATH_WEEKS } from "@/domain/learning-path";
+import type { Team, Viewer } from "@/domain/team";
 
 /** The one demo team. Names and companies are invented. */
 export const TEAM: Team = {
@@ -7,6 +8,7 @@ export const TEAM: Team = {
   customer: "Nordwind Logistics",
   provider: "Alpenglow AI Services",
   facilitatorName: "Lena Fischer",
+  learningPathWeeks: DEFAULT_LEARNING_PATH_WEEKS,
   lndManagerName: "Henrik Vogt",
   roles: [
     { id: "product-owner", label: "Product Owner", focus: "sets goals, writes and prioritises the backlog, talks to stakeholders" },
@@ -38,4 +40,12 @@ export function roleById(id: string) {
 export function roleOf(participantId: string) {
   const participant = participantById(participantId);
   return participant ? roleById(participant.roleId) : undefined;
+}
+
+/** Who a view belongs to, in words, for example "Mara Lindner, Product Owner". */
+export function describeViewer(viewer: Viewer): string {
+  if (viewer.kind === "facilitator") return `${TEAM.facilitatorName}, facilitator from ${TEAM.provider}`;
+  if (viewer.kind === "lnd") return `${TEAM.lndManagerName}, L&D manager at ${TEAM.customer}`;
+  const participant = participantById(viewer.participantId);
+  return participant ? `${participant.name}, ${roleById(participant.roleId)?.label}` : "an unknown participant";
 }
