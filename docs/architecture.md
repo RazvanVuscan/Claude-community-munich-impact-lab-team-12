@@ -27,7 +27,7 @@ There is no database. State lives in the browser and is saved to `localStorage`,
 | `server/` | `claude.ts`, the only module that talks to the Claude API, and `chat-protocol.ts`, the request types and wire format that `client/` and `components/` import as well. |
 | `client/` | Browser helpers: calls to the app's own routes, and `dictation.ts`, the speech-to-text hook. |
 | `components/` | Shared UI: the shell with its route guard, the theme switch, the chat window and small building blocks. |
-| `styles/` | `tokens.css`, the design tokens copied from the design system (see Look and feel). |
+| `styles/` | `tokens.css`, the design tokens copied from the design system (see [look-and-feel.md](look-and-feel.md)). |
 
 ## State
 
@@ -69,13 +69,7 @@ The shortlist ranks the templates for the team from the entry maps in `skillMaps
 
 ## Look and feel
 
-The look follows a design system called Expedition: the team is a crew on unfamiliar ground, the hackathon day is a route of waypoints and the skill map is terrain explored field by field. Its colours, type, spacing, radii and shadows live in `web/src/styles/tokens.css`, which is copied from the design system's tokens and is the only place a colour value is written. `app/globals.css` turns those tokens into Tailwind utilities (`bg-surface`, `text-ink-muted`, `border-control`, `bg-signal text-on-signal`, `bg-level-strong` and so on) and switches Tailwind's own colour palette off, so a class such as `text-stone-500` produces no style and stands out in review. The skill map's module stylesheet keeps its own variable names but maps each of them onto a token.
-
-Three colours carry meaning and nothing else. Signal orange marks where someone is and what to do next: the team's current cycle, the viewer's own card, the one primary button, a waiting level correction. Fjord blue is Claude's colour: its avatar, its speech bubbles, the header of the panel where a participant works with it, and links. The moss ramp shows the four levels, which differ in lightness so they also read without colour, and open is always a dashed outline. Neutral data such as role counts and area bars is drawn in ink.
-
-There are two themes, Paper and Night camp; the second is meant for the beamer at the hackathon. `components/ThemeSwitch.tsx` sets `data-theme` on `<html>` and remembers the choice in the browser. Fonts are Bricolage Grotesque for reading and IBM Plex Mono for labels, times and counts, served from `web/public/fonts/` under the SIL Open Font License.
-
-The hackathon screen is one canvas after the model of Miro: the challenge, the day's route and the role cards sit on dotted open ground, and the learning unit, the team task and the Claude panel float over it. Every panel stays in view; none hides behind a tab.
+The design system, its tokens, the meaning of each colour, the two themes and the hackathon canvas are described in [look-and-feel.md](look-and-feel.md).
 
 ## The hackathon day and the sync
 

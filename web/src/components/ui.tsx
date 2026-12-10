@@ -96,8 +96,8 @@ export function LevelBadge({ level }: { level: SkillLevel }) {
 
 const STATUS_LOOK: Record<WorkStatus, { label: string; className: string; dot: string }> = {
   "not-started": { label: "not started", className: "text-ink-muted ring-1 ring-inset ring-line-strong", dot: "border-[1.5px] border-control" },
-  "in-progress": { label: "in progress", className: "bg-fjord-soft text-ink", dot: "bg-fjord" },
-  done: { label: "done", className: "bg-level-strong text-on-level-strong", dot: "bg-on-level-strong" },
+  "in-progress": { label: "in progress", className: "bg-surface-sunken text-ink ring-1 ring-inset ring-line-strong", dot: "bg-ink" },
+  done: { label: "done", className: "bg-ink text-on-ink", dot: "bg-on-ink" },
 };
 
 export function StatusPill({ status }: { status: WorkStatus }) {

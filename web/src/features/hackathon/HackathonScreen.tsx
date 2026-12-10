@@ -113,7 +113,7 @@ function SliceCard({ cycle, participant }: { cycle: DayCycle; participant: Parti
   return (
     <Card floating title={`${cycle.mode === "together" ? "Team task" : "Role tasks"} · Cycle ${cycle.number} · ${PROJECT_STEP_LABELS[cycle.step]}`}>
       {cycle.number === 5 ? (
-        <p className="mb-3 rounded-md border-[1.5px] border-signal bg-signal-soft px-3 py-2 text-sm text-ink">
+        <p className="mb-3 rounded-md border-[1.5px] border-ink bg-surface-raised px-3 py-2 text-sm text-ink">
           <span className="font-semibold text-signal-text">Disruption: </span>
           {slices.disruption}
         </p>
@@ -155,7 +155,7 @@ function SyncChecklist({ cycle }: { cycle: DayCycle }) {
             <label className="flex gap-2">
               <input
                 type="checkbox"
-                className="mt-1 accent-[var(--signal)]"
+                className="mt-1 accent-[var(--ink)]"
                 checked={done[i]}
                 onChange={() => setDone((prev) => prev.map((value, j) => (j === i ? !value : value)))}
               />

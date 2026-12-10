@@ -22,19 +22,19 @@ export function NextStep({
   const next = nextCycleOf(record.cycleId);
   return (
     <div className="space-y-4">
-      <p className="text-sm text-stone-600">
+      <p className="text-sm text-ink-muted">
         {next ? `Tasks for cycle ${next.number}. It starts with its learning unit, "${next.unit.title}".` : "This was the last cycle: the tasks prepare the final demo."}
       </p>
       <ul className="grid gap-3 md:grid-cols-2">
         {record.nextTasks.map((task) => (
-          <li key={task.roleId} className="rounded-lg border border-stone-200 p-3 text-sm">
+          <li key={task.roleId} className="rounded-lg border border-line p-3 text-sm">
             <p className="font-semibold">{roleLabel(task.roleId)}</p>
             <ul className="mt-1 list-disc space-y-1 pl-5">
               {task.items.map((item) => (
                 <li key={item}>{item}</li>
               ))}
             </ul>
-            <p className="mt-2 text-xs text-stone-600">
+            <p className="mt-2 text-xs text-ink-muted">
               <span className="font-semibold">Done when: </span>
               {task.done}
             </p>
@@ -43,7 +43,7 @@ export function NextStep({
       </ul>
       <div className="flex flex-wrap items-center gap-3">
         {record.confirmedAt ? (
-          <span className="text-sm text-teal-700">Confirmed by the facilitator.</span>
+          <span className="text-sm font-medium text-ink">Confirmed by the facilitator.</span>
         ) : (
           <FacilitatorButton isFacilitator={isFacilitator} onClick={() => change((r) => ({ ...r, confirmedAt: new Date().toISOString() }))}>
             Confirm the tasks

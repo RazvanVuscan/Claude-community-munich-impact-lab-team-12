@@ -54,7 +54,7 @@ function Interview({ participant }: { participant: Participant }) {
         intro="A short chat with Claude about how you work with AI today. Your first skill map is drawn from it."
         aside={<StatusPill status={interview.status} />}
       />
-      <Card>
+      <Card title="Interview with Claude" tone="claude">
         <ClaudeChat
           system={interviewSystemPrompt(participant, role)}
           messages={messages}

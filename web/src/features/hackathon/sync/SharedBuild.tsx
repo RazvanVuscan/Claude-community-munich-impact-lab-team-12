@@ -11,13 +11,13 @@ export function SharedBuild() {
   return (
     <Card title="Shared build">
       {sync.sharedBuild.length === 0 ? (
-        <p className="text-sm text-stone-500">Empty. Accepted results enter it in step 3, once their approver approves the merge.</p>
+        <p className="text-sm text-ink-muted">Empty. Accepted results enter it in step 3, once their approver approves the merge.</p>
       ) : (
         <ol className="space-y-2 text-sm">
           {sync.sharedBuild.map((entry) => (
-            <li key={`${entry.cycleId}-${entry.participantId}`} className="rounded-md border border-teal-200 bg-teal-50 p-2">
+            <li key={`${entry.cycleId}-${entry.participantId}`} className="rounded-md border border-line-strong bg-surface-raised p-2">
               <p>{entry.text}</p>
-              <p className="mt-1 text-xs text-stone-600">
+              <p className="mt-1 text-xs text-ink-muted">
                 Cycle {cycleIndexOf(entry.cycleId) + 1} · {personName(entry.participantId)}, {roleOf(entry.participantId)?.label} · approved by{" "}
                 {personName(entry.approverId)}
               </p>

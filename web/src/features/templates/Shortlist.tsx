@@ -26,7 +26,7 @@ export function Shortlist({ teamName, shortlist }: { teamName: string; shortlist
               <span className="coord">Pick {i + 1}</span>
               <span className="font-mono text-[13px] font-semibold tabular-nums text-ink">{pick.match}% match</span>
             </div>
-            <a href={`#${pick.template.id}`} className="mt-1 rounded-sm font-semibold hover:underline hover:decoration-signal hover:underline-offset-4">
+            <a href={`#${pick.template.id}`} className="mt-1 rounded-sm font-semibold hover:underline hover:decoration-fjord hover:underline-offset-4">
               {pick.template.title}
             </a>
             <p className="mt-1 text-sm text-ink-muted">{pick.reason}</p>

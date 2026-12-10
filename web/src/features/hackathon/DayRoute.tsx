@@ -15,8 +15,9 @@ export function DayRoute({
   teamCycleId: string;
   onSelect: (id: string) => void;
 }) {
-  const teamNumber = DAY_BLOCKS.find((block) => block.kind === "cycle" && block.id === teamCycleId);
-  const current = teamNumber && teamNumber.kind === "cycle" ? teamNumber.number : 1;
+  const teamIndex = Math.max(0, DAY_BLOCKS.findIndex((block) => block.kind === "cycle" && block.id === teamCycleId));
+  const teamBlock = DAY_BLOCKS[teamIndex];
+  const current = teamBlock.kind === "cycle" ? teamBlock.number : 1;
 
   return (
     <nav aria-label="The hackathon day" className="rounded-lg border border-line-strong bg-surface-raised px-3 py-2 shadow-float">
@@ -26,7 +27,7 @@ export function DayRoute({
             {i > 0 ? (
               <span
                 aria-hidden="true"
-                className={`mx-0.5 w-3 border-t-2 ${block.kind === "cycle" && block.number <= current ? "border-solid border-level-strong" : "border-dashed border-control"}`}
+                className={`mx-0.5 w-3 border-t-2 ${i <= teamIndex ? "border-solid border-ink" : "border-dashed border-control"}`}
               />
             ) : null}
             {block.kind === "cycle" ? (
@@ -50,7 +51,7 @@ export function DayRoute({
 }
 
 const MARK = {
-  done: "bg-level-strong text-on-level-strong",
+  done: "bg-ink text-on-ink",
   now: "bg-signal text-on-signal",
   next: "border-[1.5px] border-dashed border-control text-ink-muted",
 } as const;

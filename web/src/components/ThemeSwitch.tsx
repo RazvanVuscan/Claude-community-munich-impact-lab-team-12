@@ -38,7 +38,7 @@ export function ThemeSwitch() {
       type="button"
       aria-pressed={dark}
       onClick={() => apply(dark ? "light" : "dark")}
-      className="rounded-sm border-[1.5px] border-control bg-surface-raised px-2 py-1 text-sm text-ink hover:bg-surface aria-pressed:border-fjord aria-pressed:bg-fjord-soft"
+      className="rounded-sm border-[1.5px] border-control bg-surface-raised px-2 py-1 text-sm text-ink hover:bg-surface aria-pressed:border-ink aria-pressed:bg-surface-sunken"
       title="Night camp is the dark theme, made for the beamer."
     >
       Night camp

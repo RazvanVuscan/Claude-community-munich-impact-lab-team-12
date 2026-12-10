@@ -72,6 +72,8 @@ So the first task of the entry interview and the first task of the hackathon cyc
 - [ ] Remove the flash of the light theme on load in Night camp. Done when a reload in the dark theme paints dark from the first frame, for example through a small inline script in `app/layout.tsx` that sets `data-theme` before hydration.
 - [ ] Let the hackathon canvas collapse its panels to their headers. Done when the learning unit and the team task can each be folded to a header and unfolded again, and the choice survives switching cycles.
 - [ ] Check contrast and keyboard focus on every screen in both themes. Done when every text pair holds 4.5:1 (3:1 for large text and control borders) and every control shows the focus ring.
+- [ ] Take type sizes and radii from the tokens only. Done when screens use the type classes of `tokens.css` (`.title`, `.small`) instead of inline sizes such as `text-[30px] leading-9 font-[650]` and `text-[13px] leading-[18px]`, `globals.css` points its radii and font stacks at the token variables instead of repeating their values, and `coord` sets no colour, so no caller needs a `!text-*` override.
+- [ ] Make `Card`'s layout reachable. Done when a caller can lay out a card's body (flex, padding) without the inner `p-5` wrapper swallowing it, for example through a `bodyClassName` prop.
 
 ## Out of scope for the prototype
 

@@ -35,7 +35,7 @@ function LearningPath({ participant }: { participant: Participant }) {
   }, []);
 
   return (
-    <section ref={sectionRef} id={ANCHOR} className="mt-12 scroll-mt-6 border-t border-stone-200 pt-8">
+    <section ref={sectionRef} id={ANCHOR} className="mt-12 scroll-mt-6 border-t border-line pt-8">
       <PageHeader
         level="h2"
         title="Your learning path"

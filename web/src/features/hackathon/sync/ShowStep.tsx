@@ -29,30 +29,30 @@ export function ShowStep({
             key={shown.participantId}
             type="button"
             onClick={() => spotlight(i)}
-            className={`block w-full rounded-lg border p-3 text-left ${active ? "border-indigo-400 bg-indigo-50" : "border-stone-200 hover:bg-stone-50"}`}
+            className={`block w-full rounded-lg border p-3 text-left ${active ? "border-signal bg-signal-soft" : "border-line-strong bg-surface-raised hover:bg-surface"}`}
           >
             <div className="flex items-baseline justify-between gap-3">
               <span className="font-semibold">
-                {personName(shown.participantId)} <span className="font-normal text-stone-500">· {roleOf(shown.participantId)?.label}</span>
+                {personName(shown.participantId)} <span className="font-normal text-ink-muted">· {roleOf(shown.participantId)?.label}</span>
               </span>
               {active ? (
-                <span className={`text-sm tabular-nums ${left < 0 ? "text-rose-600" : "text-indigo-700"}`}>{clock(left)}</span>
+                <span className={`font-mono text-sm tabular-nums ${left < 0 ? "text-danger" : "text-ink"}`}>{clock(left)}</span>
               ) : null}
             </div>
             <p className="mt-1 text-sm">{shown.output}</p>
             {active ? (
               <dl className="mt-2 grid gap-2 text-sm sm:grid-cols-2">
-                <div className="rounded-md bg-white p-2">
-                  <dt className="text-xs font-semibold uppercase tracking-wide text-stone-500">Claude did</dt>
+                <div className="rounded-md bg-surface-raised p-2">
+                  <dt className="coord">Claude did</dt>
                   <dd>{shown.claudeDid}</dd>
                 </div>
-                <div className="rounded-md bg-white p-2">
-                  <dt className="text-xs font-semibold uppercase tracking-wide text-stone-500">They did themselves</dt>
+                <div className="rounded-md bg-surface-raised p-2">
+                  <dt className="coord">They did themselves</dt>
                   <dd>{shown.selfDid}</dd>
                 </div>
               </dl>
             ) : null}
-            {active && shown.seeded ? <p className="mt-2 text-xs text-stone-500">Demo data: no result was handed in for this task yet.</p> : null}
+            {active && shown.seeded ? <p className="mt-2 text-xs text-ink-muted">Demo data: no result was handed in for this task yet.</p> : null}
           </button>
         );
       })}

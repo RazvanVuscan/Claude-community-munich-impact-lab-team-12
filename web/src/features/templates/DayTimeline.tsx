@@ -58,7 +58,7 @@ function CycleEntry({ cycle, slices }: { cycle: DayCycle; slices: TemplateSlices
       {cycle.number === 3 ? <RoleList title="Role split" items={slices.roleSplit} /> : null}
       {cycle.number === 4 ? <RoleList title="First version per role" items={slices.firstVersions} /> : null}
       {cycle.number === 5 ? (
-        <p className="mt-1 rounded-md border-[1.5px] border-signal bg-signal-soft px-2 py-1 text-ink">
+        <p className="mt-1 rounded-md border-[1.5px] border-ink bg-surface-raised px-2 py-1 text-ink">
           <span className="font-medium">Disruption: </span>
           {slices.disruption}
         </p>
