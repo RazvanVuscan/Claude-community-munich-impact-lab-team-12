@@ -80,7 +80,7 @@ function ViewerSwitcher() {
   return (
     <label className="flex items-center gap-1.5 text-stone-500">
       View as
-      <select className={SELECT} value={viewerValue(viewer)} onChange={(e) => onChange(e.target.value)}>
+      <select name="view-as" className={SELECT} value={viewerValue(viewer)} onChange={(e) => onChange(e.target.value)}>
         <optgroup label={TEAM.name}>
           {TEAM.participants.map((p) => (
             <option key={p.id} value={p.id}>
@@ -103,6 +103,7 @@ function PresetSwitcher() {
     <label className="flex items-center gap-1.5 text-stone-500">
       Demo data
       <select
+        name="demo-preset"
         className={SELECT}
         value={preset}
         onChange={(e) => resetTo(e.target.value as DemoPreset)}

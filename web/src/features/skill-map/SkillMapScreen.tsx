@@ -41,7 +41,7 @@ function SkillMap({ participant }: { participant: Participant }) {
         aside={
           <div className="max-w-xs text-sm text-stone-600">
             <label className="flex items-center gap-2">
-              <input type="checkbox" checked={maps.shared} onChange={toggleShared} />
+              <input type="checkbox" name="share-map" checked={maps.shared} onChange={toggleShared} />
               Share my map with the team
             </label>
             <p className="mt-1 text-xs text-stone-500">
