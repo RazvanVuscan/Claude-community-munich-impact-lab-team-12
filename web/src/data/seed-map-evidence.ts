@@ -5,8 +5,8 @@
  * work shows its field one level above where it stood, except for the
  * level corrections listed below.
  */
-import { EMPTY_PARTICIPANT_MAPS, SKILL_LEVELS, levelIndex, levelOf, type Evidence, type FieldId, type ParticipantMaps, type SkillLevel, type SkillMap } from "@/domain/skill-map";
-import { withWorkEvidence } from "@/domain/skill-map-evidence";
+import { EMPTY_PARTICIPANT_MAPS, type Evidence, type FieldId, type ParticipantMaps, type SkillLevel, type SkillMap } from "@/domain/skill-map";
+import { withFinishedPractice, withHandedInTask } from "@/domain/skill-map-evidence";
 import { allTasks } from "@/domain/hackathon";
 import type { PracticeTask } from "@/domain/learning-path";
 import type { Participant, ParticipantId } from "@/domain/team";
@@ -126,35 +126,23 @@ export function entryMap(participantId: ParticipantId): SkillMap {
   return map;
 }
 
-function oneLevelUp(level: SkillLevel): SkillLevel {
-  return SKILL_LEVELS[Math.min(levelIndex(level) + 1, SKILL_LEVELS.length - 1)];
-}
-
 /**
  * The maps at the end of the hackathon. Every role task the participant handed
- * in adds evidence to exactly the fields that task targets, so the map never
- * claims more than the tasks show.
+ * in adds evidence to exactly the fields that task targets, at one level above
+ * where the field stood, except for the seeded level corrections.
  */
 export function seededMapsAfterHackathon(participant: Participant): ParticipantMaps {
   const entry = entryMap(participant.id);
   let maps: ParticipantMaps = { ...EMPTY_PARTICIPANT_MAPS, entry, current: entry };
-  const tasks = allTasks(HACKATHON).filter((task) => task.roleId === participant.roleId);
-  for (const task of tasks) {
-    for (const fieldId of task.fieldIds) {
-      const handedIn = evidence("hackathon", `Handed in "${task.title}" in the hackathon: ${task.expectedResult.toLowerCase()}.`);
-      const correction = SEEDED_CORRECTIONS.find((c) => c.participantId === participant.id && c.taskId === task.id && c.fieldId === fieldId);
-      maps = withWorkEvidence(maps, fieldId, handedIn, correction?.to ?? oneLevelUp(levelOf(maps.current, fieldId)));
-    }
+  for (const task of allTasks(HACKATHON).filter((t) => t.roleId === participant.roleId)) {
+    const correctionTo = (fieldId: FieldId) =>
+      SEEDED_CORRECTIONS.find((c) => c.participantId === participant.id && c.taskId === task.id && c.fieldId === fieldId)?.to;
+    maps = withHandedInTask(maps, task, DEMO_DATES.hackathon, correctionTo);
   }
   return maps;
 }
 
 /** Adds evidence from every finished practice task to the field it targets. */
 export function withPracticeEvidence(maps: ParticipantMaps, tasks: PracticeTask[]): ParticipantMaps {
-  let result = maps;
-  for (const task of tasks.filter((t) => t.status === "done")) {
-    const finished = evidence("practice", `Finished the practice task "${task.title}".`);
-    result = withWorkEvidence(result, task.fieldId, finished, oneLevelUp(levelOf(result.current, task.fieldId)));
-  }
-  return result;
+  return tasks.filter((t) => t.status === "done").reduce((result, task) => withFinishedPractice(result, task, DEMO_DATES.practice), maps);
 }

@@ -125,7 +125,7 @@ function SkillMap({ participant }: { participant: Participant }) {
           <p className={s.eyebrow}>
             {moment === "before"
               ? `Before the hackathon${interviewAt ? ` · entry interview ${DATE_FORMAT.format(new Date(interviewAt))}` : ""}`
-              : "Today · after the hackathon and the first practice weeks"}{" "}
+              : "Today · with the evidence from work so far"}{" "}
             · {TEAM.name}
           </p>
           <h1 className={s.h1}>{firstName(participant)}&rsquo;s skill map</h1>
