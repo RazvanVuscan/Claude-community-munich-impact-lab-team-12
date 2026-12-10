@@ -9,9 +9,10 @@ import { seedInterviews } from "@/data/seed-interview";
 import { seedLearningPath } from "@/data/seed-learning-path";
 import { seedSkillMaps } from "@/data/seed-skill-maps";
 import { LEAD_PARTICIPANT_ID } from "@/data/team";
+import { seedSync, type SyncState } from "@/features/hackathon/sync/model";
 
 /** Raise this when the shape of AppState changes, so stale saved state is dropped. */
-export const STATE_VERSION = 4;
+export const STATE_VERSION = 5;
 
 /**
  * Everything the prototype remembers. Each feature owns one slice and its
@@ -25,9 +26,11 @@ export interface AppState {
   hackathon: HackathonState;
   skillMaps: SkillMapsState;
   learningPath: LearningPathState;
+  /** The syncs between hackathon cycles and the shared build they fill. */
+  sync: SyncState;
 }
 
-export type SliceKey = "interview" | "hackathon" | "skillMaps" | "learningPath";
+export type SliceKey = "interview" | "hackathon" | "skillMaps" | "learningPath" | "sync";
 
 export function createSeedState(preset: DemoPreset): AppState {
   return {
@@ -38,5 +41,6 @@ export function createSeedState(preset: DemoPreset): AppState {
     hackathon: seedHackathon(preset),
     skillMaps: seedSkillMaps(preset),
     learningPath: seedLearningPath(preset),
+    sync: seedSync(),
   };
 }

@@ -28,6 +28,10 @@ So the first task of the entry interview and the first task of the hackathon cyc
 - [ ] Let the facilitator move the team to the next cycle. Done when the facilitator's button changes `hackathon.currentCycleId` and every participant's view opens on the new cycle.
 - [ ] Show teammates' handed-in results. Done when a participant in cycle 3 can read every result handed in during cycles 1 and 2.
 - [ ] Show what Claude did per role, not only counts. Done when the shared "How each role is using Claude" view shows each role's last result next to its prompt count.
+- [x] Run the ten-minute sync between cycles. Done: `/hackathon/sync` runs Show, Connect, Decide and Next with a countdown, saves each sync, fills the shared build with approved results only, and moves the team to the next cycle.
+- [ ] Let the sync call Claude live for the merge draft and the next tasks. Done when both come from `askClaudeJson()` with the seeded text as `mock`.
+- [ ] Give the skill map a field for approving. Done when sync approvals write evidence to it instead of to `verify`.
+- [ ] Show the sync's records in a facilitator view. Done when the facilitator sees every sync's decisions, approvers and open tasks across cycles.
 - [ ] Add the feedback survey at the end of the hackathon. Done when every participant can answer a short survey, every free-text answer has the button for speaking instead of typing, and the answers appear only as team totals.
 
 ## Skill map

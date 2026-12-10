@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { ClaudeChat } from "@/components/ClaudeChat";
 import { Button, Card, PageHeader, StatusPill, StubNote } from "@/components/ui";
@@ -26,6 +27,9 @@ export function HackathonScreen() {
             Cycle {i + 1}: {c.title}
           </Button>
         ))}
+        <Link href="/hackathon/sync" className="rounded-lg border border-indigo-300 px-3.5 py-2 text-sm font-medium text-indigo-700 hover:bg-indigo-50">
+          Sync after this cycle
+        </Link>
       </div>
       <div className="grid gap-6 lg:grid-cols-3">
         <LearningUnitCard cycle={cycle} />
