@@ -27,7 +27,9 @@ function finishedRun(task: RoleTask, participant: Participant): TaskRun {
 
 /**
  * "start": nothing done, cycle 1 is open, and nobody has a run yet. "after":
- * every participant has handed in the task of their role in every cycle.
+ * every participant has handed in the task of their role in every seeded
+ * cycle (1 to 3, the morning of the day), and the screen opens on the last of
+ * them. Cycles 4 to 6 have no seeded work yet.
  */
 export function seedHackathon(preset: DemoPreset): HackathonState {
   const taskRuns: Record<string, Record<ParticipantId, TaskRun>> = {};
@@ -47,6 +49,6 @@ export function seedHackathon(preset: DemoPreset): HackathonState {
       }
     }
   }
-  // The day has six cycles (features/hackathon/day-structure.ts); after the event the last one is current.
-  return { currentCycleId: preset === "after" ? "cycle-6" : HACKATHON.cycles[0].id, taskRuns, quizAnswers };
+  const lastSeeded = HACKATHON.cycles[HACKATHON.cycles.length - 1];
+  return { currentCycleId: preset === "after" ? lastSeeded.id : HACKATHON.cycles[0].id, taskRuns, quizAnswers };
 }

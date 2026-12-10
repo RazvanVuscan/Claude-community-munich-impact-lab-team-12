@@ -6,7 +6,7 @@ This document describes how the prototype in `web/` is put together and where ea
 
 The prototype is one clickable path through one team's hackathon, built on seeded demo data. It follows Team Kolibri, five people with five different roles, from the entry interview through the hackathon to the skill map and the learning path, and it has one team-level screen for the Learning and Development manager and the provider. Real accounts, the account reset and monitoring beyond that one screen are out of scope.
 
-Because there are no accounts, two controls in the header stand in for them. "View as" switches between the five participants, the facilitator and the L&D manager. "Demo data" loads one of two presets: the start of the hackathon, where the lead participant has not done the entry interview yet, and the state after the hackathon, where every task is handed in and the learning path is in its second week. Choosing a preset resets all data to it.
+Because there are no accounts, two controls in the header stand in for them. "View as" switches between the five participants, the facilitator and the L&D manager. "Demo data" loads one of two presets: the start of the hackathon, where the lead participant has not done the entry interview yet, and the state after the hackathon, where every seeded role task (cycles 1 to 3) is handed in, the hackathon screen opens on cycle 3, and the learning path is in its second week. Cycles 4 to 6 have no seeded work yet. Choosing a preset resets all data to it.
 
 ## Stack
 
@@ -60,7 +60,7 @@ This follows the visibility rules of the problem statement. The template shortli
 
 ## Templates and the shortlist
 
-A template is a challenge the platform offers, ready to run, with a role piece for every role: the work that role does across the cycles and the skill map fields it targets. The template the demo team plays is derived from `data/hackathon.ts`, so it cannot drift from what runs; only its difficulty and "best for" line are written by hand. The other five are seeded previews.
+A template is a challenge the platform offers, ready to run, with a role piece for every role: the work that role does across the cycles and the skill map fields it targets. The role pieces of the template the demo team plays are derived from the seeded role tasks of cycles 1 to 3 in `data/hackathon.ts`, so they cannot drift from what runs there; its demo line and day come from its slices (see [The hackathon day](#the-hackathon-day)), and only its difficulty and "best for" line are written by hand. The other five are seeded previews.
 
 What a template trains is computed, not written by hand. A field counts once for every role piece that targets it, and a field that two or more roles practise is a focus field of the template. The card shows every area with its fields and highlights the focus fields, the area filter keeps the templates with a focus field in that area, and the table at the bottom compares all templates field by field.
 
@@ -68,7 +68,7 @@ The shortlist ranks the templates for the team from the entry maps in `skillMaps
 
 ## The hackathon day
 
-Every template runs the same day, stored once in `features/hackathon/day-structure.ts`: kickoff at 09:00, three cycles together, lunch, two fan-out cycles with a sync after each, one cycle together again, then demo and retro at 16:15. The learning units are fixed; each template stores only its project slices in `features/templates/slices.ts`: one slice per cycle following define, map, slice, build, stress-test, integrate, the role split for cycle 3, the first version per role for cycle 4, the disruption for cycle 5 and the demo for cycle 6. The slice roles map to the team's job roles in `SLICE_ROLE_OF`; the QA engineer takes the lead slice. `features/hackathon/day-tasks.ts` turns a slice into the role task the hackathon screen shows. Cycles 1 to 3 keep the task ids of `data/hackathon.ts`, so its seeded work and skill map evidence still apply; cycles 4 to 6 have no seeded runs yet.
+Every template runs the same day, stored once in `features/hackathon/day-structure.ts`: kickoff at 09:00, three cycles together, lunch, two fan-out cycles with a sync after each, one cycle together again, then demo and retro at 16:15. The learning units are fixed; each template stores only its project slices in `features/templates/slices.ts`: one slice per cycle following define, map, slice, build, stress-test, integrate, the role split for cycle 3, the first version per role for cycle 4, the disruption for cycle 5 and the demo for cycle 6. The slice roles map to the team's job roles in `SLICE_ROLE_OF`; the QA engineer takes the lead slice. `features/hackathon/day-tasks.ts` gives the role task the hackathon screen shows. For the template the demo team plays, cycles 1 to 3 return the seeded role tasks of `data/hackathon.ts` themselves, whose titles, minutes and learning units follow the day and whose tasks are each role's part of the cycle's slice; that way the screen, the seeded chats, the seeded skill map evidence, a live hand-in and the skill map's route all name the same task and fields. Every other cycle, and every cycle of the other templates, builds its task from the slices: one shared set of fields per cycle, and in cycle 4 the fields of the role's piece. Cycles 4 to 6 have no seeded runs yet.
 
 ## Calling Claude
 
