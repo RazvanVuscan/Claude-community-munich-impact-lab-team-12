@@ -3,10 +3,11 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
-import { NAV_ITEMS, canView, navItemFor } from "@/app/navigation";
+import { NAV_ITEMS, navItemFor } from "@/app/navigation";
 import { DEMO_PRESETS, type DemoPreset } from "@/data/presets";
 import { TEAM, roleById } from "@/data/team";
 import { viewerFromKey, viewerKey } from "@/domain/team";
+import { canOpen } from "@/domain/visibility";
 import { useDemoPreset, useViewer } from "@/state/store";
 import { ThemeSwitch } from "./ThemeSwitch";
 import { Card } from "./ui";
@@ -20,7 +21,7 @@ import { CORRECTIONS_HREF, useWaitingCorrections, waitingText } from "./waiting-
 export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const { viewer } = useViewer();
-  const items = NAV_ITEMS.filter((item) => canView(item.href, viewer.kind));
+  const items = NAV_ITEMS.filter((item) => canOpen(viewer, item.href));
   const waiting = useWaitingCorrections();
 
   return (
@@ -61,7 +62,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         </div>
       </header>
       <main className="mx-auto w-full max-w-6xl flex-1 px-6 py-8">
-        {canView(pathname, viewer.kind) ? children : <NotInThisView />}
+        {canOpen(viewer, pathname) ? children : <NotInThisView />}
       </main>
     </div>
   );

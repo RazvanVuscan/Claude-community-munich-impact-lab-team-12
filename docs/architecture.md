@@ -18,10 +18,10 @@ There is no database. State lives in the browser and is saved to `localStorage`,
 
 | Folder | Holds |
 | --- | --- |
-| `app/` | Routes. Each page only renders its feature's screen; the one exception is `/skill-map`, which shows the skill map and, below it, the learning path as one tab. `navigation.ts` lists the tabs and which views may open them. |
+| `app/` | Routes. Each page only renders its feature's screen; the one exception is `/skill-map`, which shows the skill map and, below it, the learning path as one tab. `navigation.ts` lists the tabs; who may open them is decided by the visibility policy in `domain/visibility.ts`. |
 | `app/api/claude/` | The server routes that call Claude. |
 | `features/<name>/` | One folder per feature: its screen, its prompts and anything only it needs. |
-| `domain/` | Types and pure functions, named after the feature slice they serve. The skill map has two files: `skill-map.ts` with its types and `skill-map-evidence.ts` with the rules for how work evidence changes a map. `team-results.ts` computes the team-level figures from the slices. `sync.ts` holds the sync's types and the state changes behind its decisions and shared build. `team.ts` (people, roles and views), `chat.ts` and `work-status.ts` are shared by all of them. |
+| `domain/` | Types and pure functions, named after the feature slice they serve. The skill map has two files: `skill-map.ts` with its types and `skill-map-evidence.ts` with the rules for how work evidence changes a map. `team-results.ts` computes the team-level figures from the slices. `sync.ts` holds the sync's types and the state changes behind its decisions and shared build. `visibility.ts` is the policy for who sees what (see [Who sees what](#who-sees-what)). `team.ts` (people, roles and views), `chat.ts` and `work-status.ts` are shared by all of them. |
 | `data/` | Seeded demo data: the team, the skill map fields in `fields.ts`, the hackathon, and one seed file per slice. `seed-map-evidence.ts` builds the seeded maps from what each participant said per field in the entry interview and the evidence from work; `seed-entry-profiles.ts` holds the one-sentence summary and two figures the skill map shows for each participant's entry map. |
 | `state/` | The store: `app-state.ts` defines the state, `store.ts` the hooks. |
 | `server/` | `claude.ts`, the only module that talks to the Claude API, and `chat-protocol.ts`, the request types and wire format that `client/` and `components/` import as well. |
@@ -47,17 +47,22 @@ Every chat box has a button underneath that turns speech into text, so a partici
 
 ## Who sees what
 
-Each entry in `NAV_ITEMS` in `app/navigation.ts` lists the views that may open its screen, and `canView()` there is the one rule built on that list. The menu, the home page and the route guard in `AppShell` all ask it, so a screen hidden from the menu is also closed to anyone who types its address. Participant screens can therefore rely on a participant being present; wrap them with `participantScreen()` from `components/participantScreen.tsx`, which passes the participant in.
+Visibility is one policy over the viewer and what they look at, in `domain/visibility.ts`. It answers four questions: may this viewer open a screen (`canOpen()`), see team-level results (`canSeeTeamResults()`), see a participant's skill map (`canSeeSkillMap()`), and approve a merge into the shared build (`canApproveMerge()`). Every caller asks it rather than deciding for itself: the menu, the route guard in `AppShell` and the home page ask `canOpen()`, so a screen hidden from the menu is also closed to anyone who types its address; `TemplatesScreen` asks `canSeeTeamResults()` before it builds the shortlist; and `DecideStep` asks `canApproveMerge()` before it enables "Approve merge". A hidden link or a disabled button only shows the policy's answer, so a new screen, figure or action that shows or changes a participant's data needs a rule in the policy and a row in the table below.
 
-| Screen | Participant | Facilitator | L&D manager |
+The policy is closed by default. It lists every screen by its address, and an address it does not list is open to no one, so a new page stays closed until it has a rule; a test enumerates every `page.tsx` under `app/` to make sure none is missing. An old address that redirects, such as `/learning-path`, follows the rule of the screen it leads to. `app/navigation.ts` only holds the tabs, their labels and their order. Participant screens can rely on a participant being present; wrap them with `participantScreen()` from `components/participantScreen.tsx`, which passes the participant in.
+
+| What | Participant | Facilitator | L&D manager |
 | --- | --- | --- | --- |
+| Home page | yes | yes | yes |
 | Entry interview, skill map, learning path | own data only | no | no |
-| Hackathon, including how each role used Claude | yes | yes | no |
+| A teammate's skill map, once they shared it | yes | no | no |
+| Hackathon and its syncs, including how each role used Claude | yes | yes | no |
+| Approving a merge into the shared build | only the approver | no | no |
 | Team results | no | yes | yes |
 | Templates menu | yes | yes | yes |
 | Template shortlist on that menu | no | yes | yes |
 
-This follows the visibility rules of the problem statement. The template shortlist is built from every entry map, private ones included, so it is a team-level result and follows the team results row: `TemplatesScreen` asks `canView("/team", …)` before it builds it. Whether the facilitator's view of the hackathon ends with the event is still open, and so is how team results stay anonymous in a team of five; both are listed in [todo.md](todo.md).
+`domain/visibility.test.ts` reads this table and checks every cell against the policy, so the table and the policy cannot say different things. This follows the visibility rules of the problem statement. The template shortlist is built from every entry map, private ones included, so it is a team-level result and follows the team results row. The rule for a teammate's shared map is in the policy, but no screen shows one yet; the team view of shared maps is listed in [todo.md](todo.md). Whether the facilitator's view of the hackathon ends with the event is still open, and so is how team results stay anonymous in a team of five; both are listed there too.
 
 ## Templates and the shortlist
 
