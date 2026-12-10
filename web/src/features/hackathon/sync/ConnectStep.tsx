@@ -25,7 +25,7 @@ export function ConnectStep({ record, change }: { record: SyncRecord; change: Ch
               </span>
               <button
                 type="button"
-                className="text-xs text-stone-400 hover:text-rose-600"
+                className="text-xs text-ink-muted hover:text-danger"
                 onClick={() => change((r) => ({ ...r, dependencies: r.dependencies.filter((x) => x.id !== d.id) }))}
                 aria-label={`Remove ${personName(d.fromParticipantId)}'s dependency`}
               >
@@ -35,16 +35,16 @@ export function ConnectStep({ record, change }: { record: SyncRecord; change: Ch
           ))}
         </ul>
         {record.conflicts.length > 0 ? (
-          <div className="rounded-lg border border-rose-200 bg-rose-50 p-3">
-            <p className="font-semibold text-rose-800">Conflicts flagged</p>
-            <ul className="mt-1 space-y-1 text-rose-900">
+          <div className="rounded-lg border-[1.5px] border-danger bg-surface-raised p-3">
+            <p className="font-semibold text-danger">Conflicts flagged</p>
+            <ul className="mt-1 space-y-1 text-ink">
               {record.conflicts.map((c) => (
                 <li key={c.id}>
                   {roleLabel(c.roleIds[0])} and {roleLabel(c.roleIds[1])}: {c.text}
                 </li>
               ))}
             </ul>
-            <p className="mt-1 text-xs text-rose-700">Unresolved conflicts go to both roles as tasks for the next cycle.</p>
+            <p className="mt-1 text-xs text-ink-muted">Unresolved conflicts go to both roles as tasks for the next cycle.</p>
           </div>
         ) : null}
         <AddDependency record={record} change={change} />
@@ -69,10 +69,10 @@ function AddDependency({ record, change }: { record: SyncRecord; change: ChangeR
     setNeed("");
   };
   return (
-    <div className="space-y-2 rounded-lg border border-stone-200 p-3">
+    <div className="space-y-2 rounded-lg border border-line p-3">
       <p className="font-medium">Add a dependency</p>
       <div className="flex flex-wrap items-center gap-2">
-        <select className="rounded-md border border-stone-300 px-2 py-1" value={from} onChange={(e) => setFrom(e.target.value)} aria-label="Who needs it">
+        <select className="rounded-sm border-[1.5px] border-control bg-surface-raised px-2 py-1" value={from} onChange={(e) => setFrom(e.target.value)} aria-label="Who needs it">
           {TEAM.participants.map((p) => (
             <option key={p.id} value={p.id}>
               {p.name}
@@ -80,7 +80,7 @@ function AddDependency({ record, change }: { record: SyncRecord; change: ChangeR
           ))}
         </select>
         <span>needs from</span>
-        <select className="rounded-md border border-stone-300 px-2 py-1" value={to} onChange={(e) => setTo(e.target.value as RoleId)} aria-label="Which role delivers">
+        <select className="rounded-sm border-[1.5px] border-control bg-surface-raised px-2 py-1" value={to} onChange={(e) => setTo(e.target.value as RoleId)} aria-label="Which role delivers">
           {otherRoles.map((r) => (
             <option key={r.id} value={r.id}>
               {r.label}
@@ -89,7 +89,7 @@ function AddDependency({ record, change }: { record: SyncRecord; change: ChangeR
         </select>
       </div>
       <input
-        className="w-full rounded-md border border-stone-300 px-2 py-1.5"
+        className="w-full rounded-sm border-[1.5px] border-control bg-surface-raised px-2 py-1.5"
         value={need}
         onChange={(e) => setNeed(e.target.value)}
         onKeyDown={(e) => e.key === "Enter" && add()}

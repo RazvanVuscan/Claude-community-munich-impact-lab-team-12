@@ -88,11 +88,17 @@ export function SyncScreen() {
         aside={record && !record.closedAt ? <Countdown record={record} now={now} /> : null}
       />
       <div className="mb-6 flex flex-wrap items-center gap-2">
-        <Link href="/hackathon" className="mr-2 text-sm text-indigo-700 hover:underline">
+        <Link href="/hackathon" className="mr-2 text-sm font-semibold text-fjord hover:underline">
           Back to the hackathon
         </Link>
         {DAY_CYCLES.map((c, i) => (
-          <Button key={c.id} variant={c.id === cycle.id ? "primary" : "secondary"} onClick={() => setCycleId(c.id)}>
+          <Button
+            key={c.id}
+            variant="secondary"
+            aria-pressed={c.id === cycle.id}
+            className="aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-on-ink"
+            onClick={() => setCycleId(c.id)}
+          >
             After cycle {i + 1}
             {sync.records[c.id]?.confirmedAt ? " ✓" : ""}
           </Button>
@@ -112,7 +118,7 @@ export function SyncScreen() {
         />
       ) : (
         <Card title="Not started">
-          <p className="text-sm text-stone-600">
+          <p className="text-sm text-ink-muted">
             {SYNC_MINUTES} minutes in four steps: {SYNC_STEPS.map((s) => `${s.label} (${s.minutes} min)`).join(", ")}. The
             platform pulls each person&apos;s result and their Claude interactions from cycle {cycleNumber}.
           </p>
@@ -181,8 +187,8 @@ function RunningSync({
       <div className="space-y-6 lg:col-span-2">
         <Stepper record={record} viewing={stepIndex} onView={(i) => setViewed(i === record.stepIndex ? null : i)} />
         <Card title={`Step ${stepIndex + 1}: ${step.label}, ${step.minutes} min`}>
-          <p className="mb-4 text-sm text-stone-600">{step.hint}</p>
-          {closed ? <p className="mb-4 text-sm text-teal-700">This sync is closed and kept as the record of what the team decided.</p> : null}
+          <p className="mb-4 text-sm text-ink-muted">{step.hint}</p>
+          {closed ? <p className="mb-4 text-sm font-medium text-ink">This sync is closed and kept as the record of what the team decided.</p> : null}
           <fieldset disabled={closed} className="min-w-0">
             {step.id === "show" ? <ShowStep record={record} change={change} now={now} /> : null}
             {step.id === "connect" ? <ConnectStep record={record} change={change} /> : null}
@@ -218,17 +224,17 @@ function Stepper({ record, viewing, onView }: { record: SyncRecord; viewing: num
         const state = i < record.stepIndex ? "done" : i === record.stepIndex ? "current" : "upcoming";
         const look =
           state === "current"
-            ? "border-indigo-500 bg-indigo-50 text-indigo-800"
+            ? "border-signal bg-signal-soft text-ink"
             : state === "done"
-              ? "border-teal-300 bg-teal-50 text-teal-800"
-              : "border-stone-200 bg-white text-stone-400";
+              ? "border-line-strong bg-surface-raised text-ink"
+              : "border-dashed border-control text-ink-muted";
         return (
           <li key={step.id}>
             <button
               type="button"
               disabled={i > record.stepIndex}
               onClick={() => onView(i)}
-              className={`w-full rounded-lg border px-3 py-2 text-left text-sm ${look} ${i === viewing ? "ring-2 ring-indigo-300" : ""}`}
+              className={`w-full rounded-lg border px-3 py-2 text-left text-sm ${look} ${i === viewing ? "ring-2 ring-ink" : ""}`}
             >
               <span className="block text-xs">
                 {i + 1} · {step.minutes} min{state === "done" ? " · done" : ""}
@@ -247,9 +253,9 @@ function Countdown({ record, now }: { record: SyncRecord; now: number | null }) 
   const step = secondsLeft(record.stepStartedAt, SYNC_STEPS[record.stepIndex].minutes * 60, now);
   const over = total < 0 || step < 0;
   return (
-    <div className={`rounded-xl border px-4 py-2 text-right ${over ? "border-rose-300 bg-rose-50" : "border-stone-200 bg-white"}`}>
-      <div className="text-3xl font-semibold tabular-nums">{clock(total)}</div>
-      <div className="text-xs text-stone-500">
+    <div className={`rounded-xl border px-4 py-2 text-right ${over ? "border-[1.5px] border-danger bg-surface-raised" : "border-line-strong bg-surface-raised"}`}>
+      <div className="font-mono text-3xl font-semibold tabular-nums">{clock(total)}</div>
+      <div className="text-xs text-ink-muted">
         {SYNC_STEPS[record.stepIndex].label}: {clock(step)} left
       </div>
     </div>

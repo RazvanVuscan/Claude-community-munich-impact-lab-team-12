@@ -45,27 +45,27 @@ export function RoleArrows({ dependencies, conflicts }: { dependencies: Dependen
     <svg viewBox={`0 0 ${SIZE} ${SIZE}`} className="mx-auto w-full max-w-sm" role="img" aria-label="Dependencies between roles">
       <defs>
         <marker id="sync-arrow" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-          <path d="M 0 0 L 10 5 L 0 10 z" fill="#4f46e5" />
+          <path d="M 0 0 L 10 5 L 0 10 z" fill="var(--ink)" />
         </marker>
       </defs>
       {conflicts.map((c) => {
         const line = edge(at[c.roleIds[0]], at[c.roleIds[1]], 0);
-        return <line key={c.id} {...line} stroke="#e11d48" strokeWidth={3} strokeDasharray="6 5" />;
+        return <line key={c.id} {...line} stroke="var(--danger)" strokeWidth={3} strokeDasharray="6 5" />;
       })}
       {dependencies.map((d) => {
         const from = fromRole(d);
         if (!from || from === d.toRoleId) return null;
         const line = edge(at[from], at[d.toRoleId], 5);
-        return <line key={d.id} {...line} stroke="#4f46e5" strokeWidth={2} markerEnd="url(#sync-arrow)" />;
+        return <line key={d.id} {...line} stroke="var(--ink)" strokeWidth={2} markerEnd="url(#sync-arrow)" />;
       })}
       {TEAM.roles.map((role) => {
         const { x, y } = at[role.id];
         const flagged = conflicts.some((c) => c.roleIds.includes(role.id));
         return (
           <g key={role.id}>
-            <circle cx={x} cy={y} r={NODE} fill={flagged ? "#fff1f2" : "#eef2ff"} stroke={flagged ? "#e11d48" : "#6366f1"} strokeWidth={2} />
+            <circle cx={x} cy={y} r={NODE} fill="var(--surface-raised)" stroke={flagged ? "var(--danger)" : "var(--line-strong)"} strokeWidth={2} />
             {role.label.split(" ").map((word, i, words) => (
-              <text key={word} x={x} y={y + (i - (words.length - 1) / 2) * 13 + 4} textAnchor="middle" fontSize="11" fill="#1c1917">
+              <text key={word} x={x} y={y + (i - (words.length - 1) / 2) * 13 + 4} textAnchor="middle" fontSize="11" fill="var(--ink)">
                 {word}
               </text>
             ))}

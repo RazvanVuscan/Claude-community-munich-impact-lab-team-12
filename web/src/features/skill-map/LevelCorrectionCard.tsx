@@ -19,9 +19,9 @@ export function LevelCorrectionCard({
   const field = fieldById(correction.fieldId);
   const where = correction.evidence.source === "practice" ? "a practice task" : "the hackathon";
   return (
-    <section className="rounded-xl border border-amber-300 bg-amber-50 p-5 shadow-sm">
-      <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-amber-900">A change to your map needs your answer</h2>
-      <p className="text-sm leading-6 text-stone-800">
+    <section className="rounded-md border-[1.5px] border-signal bg-signal-soft p-5">
+      <h2 className="coord mb-2 !text-signal-text">A change to your map needs your answer</h2>
+      <p className="text-[15px] leading-[26px] text-ink">
         In the entry interview you described <span className="font-medium">{field?.label}</span> at{" "}
         <LevelBadge level={correction.from} />. Your work in {where} points to <LevelBadge level={correction.to} />:{" "}
         {correction.evidence.text} On this platform, evidence from your work supersedes what was said in the entry
@@ -33,7 +33,7 @@ export function LevelCorrectionCard({
         <Button variant="secondary" onClick={onDecline}>
           No, keep {correction.from} for now
         </Button>
-        <span className="text-xs text-stone-600">If you keep it, the next piece of work on this field will ask again.</span>
+        <span className="text-xs text-ink">If you keep it, the next piece of work on this field will ask again.</span>
       </div>
     </section>
   );

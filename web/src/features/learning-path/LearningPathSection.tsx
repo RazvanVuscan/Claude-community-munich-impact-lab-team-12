@@ -35,16 +35,16 @@ function LearningPath({ participant }: { participant: Participant }) {
   }, []);
 
   return (
-    <section ref={sectionRef} id={ANCHOR} className="mt-12 scroll-mt-6 border-t border-stone-200 pt-8">
+    <section ref={sectionRef} id={ANCHOR} className="mt-12 scroll-mt-6 border-t border-line pt-8">
       <PageHeader
         level="h2"
         title="Your learning path"
         intro={`Practice tasks for the next ${path.lengthWeeks} weeks, built around what your team is working on. Claude's feedback is visible to you only.`}
-        aside={<span className="text-sm text-stone-600">{completionPercent(tasks)}% done</span>}
+        aside={<span className="text-sm text-ink-muted">{completionPercent(tasks)}% done</span>}
       />
       {tasks.length === 0 ? (
         <Card>
-          <p className="text-stone-600">Your learning path starts when the hackathon ends.</p>
+          <p className="text-ink-muted">Your learning path starts when the hackathon ends.</p>
         </Card>
       ) : (
         <div className="space-y-4">
@@ -52,18 +52,18 @@ function LearningPath({ participant }: { participant: Participant }) {
             <Card key={task.id}>
               <div className="flex items-start justify-between gap-3">
                 <div>
-                  <p className="text-xs font-medium uppercase tracking-wide text-stone-500">Week {task.week}</p>
+                  <p className="coord">Week {task.week}</p>
                   <h3 className="font-semibold">{task.title}</h3>
                 </div>
                 <StatusPill status={task.status} />
               </div>
-              <p className="mt-2 text-sm text-stone-600">{task.description}</p>
-              <p className="mt-2 text-sm text-stone-500">
+              <p className="mt-2 text-sm text-ink-muted">{task.description}</p>
+              <p className="mt-2 text-sm text-ink-muted">
                 Targets: {fieldById(task.fieldId)?.label}
                 {task.sprintChallengeId ? `. Sprint challenge: ${challengeText(task.sprintChallengeId)}` : ""}
               </p>
               {task.feedback ? (
-                <p className="mt-3 rounded-lg bg-indigo-50 px-3 py-2 text-sm text-indigo-900">
+                <p className="mt-3 rounded-md bg-fjord-soft px-3 py-2 text-sm text-ink">
                   <span className="font-medium">Claude&apos;s feedback: </span>
                   {task.feedback}
                 </p>
@@ -73,7 +73,7 @@ function LearningPath({ participant }: { participant: Participant }) {
                   <Button variant="secondary" onClick={() => finish(task.id)}>
                     Mark as done
                   </Button>
-                  <span className="text-sm text-stone-600">
+                  <span className="text-sm text-ink-muted">
                     Adds evidence to {fieldById(task.fieldId)?.label} on your skill map.
                   </span>
                 </div>

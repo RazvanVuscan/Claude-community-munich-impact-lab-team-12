@@ -8,6 +8,7 @@ import { DEMO_PRESETS, type DemoPreset } from "@/data/presets";
 import { TEAM, roleById } from "@/data/team";
 import { viewerFromKey, viewerKey } from "@/domain/team";
 import { useDemoPreset, useViewer } from "@/state/store";
+import { ThemeSwitch } from "./ThemeSwitch";
 import { Card } from "./ui";
 import { CORRECTIONS_HREF, useWaitingCorrections, waitingText } from "./waiting-corrections";
 
@@ -24,24 +25,24 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <div className="flex min-h-screen flex-col">
-      <header className="border-b border-stone-200 bg-white">
+      <header className="relative z-50 border-b border-line-strong bg-surface-raised">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-2 px-6 py-3">
-          <Link href="/" className="font-semibold tracking-tight">
+          <Link href="/" className="rounded-sm text-base font-bold tracking-[-0.01em]">
             Team Hackathon Platform
           </Link>
-          <nav className="flex flex-wrap gap-1 text-sm">
+          <nav className="flex flex-wrap gap-0.5 text-sm">
             {items.map((item) => {
               const active = navItemFor(pathname)?.href === item.href;
               return (
                 <Link
                   key={item.href}
                   href={item.href}
-                  className={`rounded-md px-2.5 py-1.5 ${active ? "bg-indigo-50 font-medium text-indigo-700" : "text-stone-600 hover:bg-stone-100"}`}
+                  className={`inline-flex items-center rounded-t-sm px-2.5 py-1.5 ${active ? "font-semibold text-ink shadow-[inset_0_-2px_0_var(--signal)]" : "rounded-b-sm text-ink-muted hover:bg-surface-sunken hover:text-ink"}`}
                 >
                   {item.label}
                   {item.href === CORRECTIONS_HREF && waiting > 0 ? (
                     <>
-                      <span aria-hidden="true" className="ml-1.5 rounded-full bg-amber-500 px-1.5 py-0.5 text-xs font-semibold text-white">
+                      <span aria-hidden="true" className="ml-1.5 inline-grid h-5 min-w-5 place-items-center rounded-full bg-signal px-1.5 font-mono text-[11px] font-semibold text-on-signal">
                         {waiting}
                       </span>
                       <span className="sr-only">, {waitingText(waiting)}</span>
@@ -53,6 +54,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           </nav>
           <div className="ml-auto flex flex-wrap items-center gap-3 text-sm">
             <ClaudeStatus />
+            <ThemeSwitch />
             <ViewerSwitcher />
             <PresetSwitcher />
           </div>
@@ -68,19 +70,19 @@ export function AppShell({ children }: { children: ReactNode }) {
 function NotInThisView() {
   return (
     <Card>
-      <p className="text-stone-600">
+      <p className="text-ink-muted">
         This screen is not part of the current view. Under &quot;View as&quot;, choose someone who can see it.
       </p>
     </Card>
   );
 }
 
-const SELECT = "rounded-md border border-stone-300 bg-white px-2 py-1.5 text-sm";
+const SELECT = "rounded-sm border-[1.5px] border-control bg-surface-raised px-2 py-1.5 text-sm text-ink";
 
 function ViewerSwitcher() {
   const { viewer, setViewer } = useViewer();
   return (
-    <label className="flex items-center gap-1.5 text-stone-500">
+    <label className="flex items-center gap-1.5 text-ink-muted">
       View as
       <select name="view-as" className={SELECT} value={viewerKey(viewer)} onChange={(e) => setViewer(viewerFromKey(e.target.value))}>
         <optgroup label={TEAM.name}>
@@ -102,7 +104,7 @@ function ViewerSwitcher() {
 function PresetSwitcher() {
   const { preset, resetTo } = useDemoPreset();
   return (
-    <label className="flex items-center gap-1.5 text-stone-500">
+    <label className="flex items-center gap-1.5 text-ink-muted">
       Demo data
       <select
         name="demo-preset"
@@ -132,9 +134,10 @@ function ClaudeStatus() {
   if (live === null) return null;
   return (
     <span
-      className={`rounded-full px-2.5 py-1 text-xs font-medium ${live ? "bg-teal-100 text-teal-800" : "bg-amber-100 text-amber-800"}`}
+      className={`inline-flex h-6 items-center gap-1.5 rounded-full px-2 font-mono text-xs font-medium ${live ? "bg-fjord-soft text-ink" : "text-ink-muted ring-1 ring-inset ring-line-strong"}`}
       title={live ? "Replies come from the Claude API." : "No API key is set, so replies are scripted."}
     >
+      <span aria-hidden="true" className={`size-2 rounded-full ${live ? "bg-fjord" : "border-[1.5px] border-dashed border-control"}`} />
       {live ? "Claude live" : "Claude demo mode"}
     </span>
   );

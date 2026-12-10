@@ -18,7 +18,7 @@ export function FacilitatorButton({
       <Button disabled={!isFacilitator} onClick={onClick}>
         {children}
       </Button>
-      {!isFacilitator ? <span className="text-xs text-stone-500">The facilitator runs this step. Switch to their view.</span> : null}
+      {!isFacilitator ? <span className="text-xs text-ink-muted">The facilitator runs this step. Switch to their view.</span> : null}
     </span>
   );
 }

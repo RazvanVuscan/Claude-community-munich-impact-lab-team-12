@@ -25,12 +25,12 @@ export function HomeScreen() {
         {items.map((item, i) => (
           <li key={item.href}>
             <Link href={item.href} className="block h-full">
-              <Card className="h-full transition hover:border-indigo-300">
-                <p className="text-xs font-medium uppercase tracking-wide text-stone-500">Step {i + 1}</p>
+              <Card className="h-full transition hover:shadow-float">
+                <p className="coord">Step {i + 1}</p>
                 <h2 className="mt-1 text-lg font-semibold">{item.label}</h2>
-                <p className="mt-1 text-sm text-stone-600">{item.summary}</p>
+                <p className="mt-1 text-sm text-ink-muted">{item.summary}</p>
                 {item.href === CORRECTIONS_HREF && waiting > 0 ? (
-                  <p className="mt-2 text-sm font-medium text-amber-800">{waitingText(waiting)}.</p>
+                  <p className="mt-2 text-sm font-semibold text-signal-text">{waitingText(waiting)}.</p>
                 ) : null}
               </Card>
             </Link>
