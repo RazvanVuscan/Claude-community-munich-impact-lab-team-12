@@ -44,4 +44,4 @@ On the day of the hackathon, success shows up in the team's demo of its project 
 
 ## Scope for the Impact Lab
 
-We build the first version at the Impact Lab, a one-day hackathon of the Claude Community House in Munich. The goal for that day is a working prototype. It covers post-sales, where the customer has already bought seats, and leaves the use of the hackathon as a pre-sales trial for later. We deliberately postpone the list of must-have features and will define it from the feedback we receive on the prototype.
+We build the first version at the Impact Lab, a one-day hackathon of the Claude Community House in Munich. The goal for that day is a working prototype. We deliberately postpone the list of must-have features and will define it from the feedback we receive on the prototype.
