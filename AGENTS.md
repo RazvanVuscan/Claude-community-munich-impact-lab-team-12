@@ -32,6 +32,41 @@
 - Generated files, dependency lockfiles, and third-party assets
   are exempt from these limits.
 
-## Documentation for the project
+## Project Documentation
 
-- Documentation is located inside the docs folder. This folder serves as the backbone for docs and serves as the source of truth.
+- The `docs/` directory is the authoritative source of truth for
+  project documentation, architecture, conventions, and decisions.
+- Consult the relevant documentation before making changes.
+- Keep documentation aligned with the actual implementation.
+  When changes affect documented behavior, architecture, or
+  processes, update the corresponding documentation as part of
+  the same task.
+- Extend existing documentation rather than creating duplicate
+  or overlapping documents.
+- If documentation conflicts with the implementation, investigate
+  and resolve the discrepancy rather than making assumptions.
+- Documentation must be accurate, descriptive, and maintainable.
+  Remove obsolete information instead of accumulating historical
+  inconsistencies.
+
+## Task Tracking
+
+- Maintain a `docs/todo.md` file as the single source of truth
+  for planned, ongoing, and completed work.
+- Break work into concrete, actionable tasks with clear completion
+  criteria. Organize related tasks into workstreams and prioritize
+  them according to dependencies, risk, and importance.
+- Consult the file before starting work and update it as work
+  progresses, not only at the end of a session.
+- Mark tasks as completed only when their implementation has been
+  verified against their completion criteria.
+- Record newly discovered issues, outstanding work, blockers,
+  and dependencies as they emerge. Do not silently drop tasks.
+- Periodically consolidate and supersede the task list to reflect
+  the current state of the project. Remove completed and verified
+  items once they are no longer relevant to active workstreams.
+- Preserve unresolved tasks when restructuring the file. Remove
+  obsolete tasks only when their removal is justified.
+- Treat `todo.md` as a living execution plan, not a historical
+  changelog. Retain only information relevant to current and
+  upcoming workstreams.

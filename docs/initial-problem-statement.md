@@ -1,10 +1,10 @@
 ## Problem Statement
 
-Claude, we need your help to formulate a problem statement on this specific topic.
+Claude, we need your help to formulate a problem statement on this specific topic:
 
 I think one part of the problem is that, in the age of AI, teams need to apply a new way of working. 
 
-But the reality is that we face a huge capability gap, meaning the models are much more capable than, call it, ordinary people apply in their daily work. 
+But the reality is that we face a huge capability gap, meaning the models are much more capable than what ordinary people apply in their daily work. 
 
 I would also add the role gap because, in an internal team, there are different roles that people are performing. 
 
