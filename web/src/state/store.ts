@@ -4,7 +4,9 @@ import { useCallback, useSyncExternalStore } from "react";
 import type { Participant, Viewer } from "@/domain/team";
 import type { DemoPreset } from "@/data/presets";
 import { participantById } from "@/data/team";
-import { createSeedState, STATE_VERSION, type AppState, type SliceKey } from "./app-state";
+import { createSeedState, type AppState, type SliceKey } from "./app-state";
+import { createStateStore } from "./state-store";
+import { localStorageAdapter } from "./storage";
 
 /**
  * The prototype has no backend database. State lives in the browser and is
@@ -13,63 +15,39 @@ import { createSeedState, STATE_VERSION, type AppState, type SliceKey } from "./
  */
 const STORAGE_KEY = "team-hackathon-platform/state";
 
-const SERVER_STATE = createSeedState("start");
-const listeners = new Set<() => void>();
-let state: AppState | null = null;
+const store = createStateStore(localStorageAdapter(STORAGE_KEY));
 
-function load(): AppState {
-  try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (raw) {
-      const saved = JSON.parse(raw) as AppState;
-      if (saved.version === STATE_VERSION) return saved;
-    }
-  } catch {
-    // Unreadable saved state is replaced by the seed.
-  }
-  return createSeedState("start");
-}
-
-function getSnapshot(): AppState {
-  state ??= load();
-  return state;
-}
-
+/**
+ * The server cannot see what this browser saved, so it has no state to give.
+ * AppShell renders nothing that reads state until `useStateLoaded()` is true,
+ * so only a component outside that gate gets here, and the build fails on it
+ * instead of shipping a page that shows made-up data before the saved state.
+ */
 function getServerSnapshot(): AppState {
-  return SERVER_STATE;
+  throw new Error(
+    "App state was read before it loaded. Render the component inside AppShell, which waits for the saved state.",
+  );
 }
 
-function setState(next: AppState) {
-  state = next;
-  try {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
-  } catch {
-    // Saving is best effort; the demo keeps working from memory.
-  }
-  listeners.forEach((listener) => listener());
-}
+const subscribeToNothing = () => () => {};
 
-function subscribe(listener: () => void) {
-  const onStorage = (event: StorageEvent) => {
-    if (event.key !== STORAGE_KEY) return;
-    state = load();
-    listener();
-  };
-  listeners.add(listener);
-  window.addEventListener("storage", onStorage);
-  return () => {
-    listeners.delete(listener);
-    window.removeEventListener("storage", onStorage);
-  };
+/**
+ * False on the server and while the page hydrates, true from the first render
+ * in which state is the saved one. AppShell asks it in one place and renders
+ * the screens and the view controls only then, so no screen ever sees a
+ * placeholder, and a screen may seed its own `useState` from state.
+ */
+export function useStateLoaded(): boolean {
+  return useSyncExternalStore(subscribeToNothing, () => true, () => false);
 }
 
 /** Changes state outside of React, for example at the end of a streamed reply. */
 export function updateState(change: (current: AppState) => AppState) {
-  setState(change(getSnapshot()));
+  store.update(change);
 }
 
 export function useAppState(): AppState {
-  return useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
+  return useSyncExternalStore(store.subscribe, store.getSnapshot, getServerSnapshot);
 }
 
 /**

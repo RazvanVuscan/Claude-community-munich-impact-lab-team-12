@@ -23,7 +23,7 @@ There is no database. State lives in the browser and is saved to `localStorage`,
 | `features/<name>/` | One folder per feature: its screen, its prompts and anything only it needs. |
 | `domain/` | Types and pure functions, named after the feature slice they serve. The skill map has two files: `skill-map.ts` with its types and `skill-map-evidence.ts` with the rules for how work evidence changes a map. `team-results.ts` computes the team-level figures from the slices. `sync.ts` holds the sync's types and the state changes behind its decisions and shared build. `team.ts` (people, roles and views), `chat.ts` and `work-status.ts` are shared by all of them. |
 | `data/` | Seeded demo data: the team, the skill map fields in `fields.ts`, the hackathon, and one seed file per slice. `seed-map-evidence.ts` builds the seeded maps from what each participant said per field in the entry interview and the evidence from work; `seed-entry-profiles.ts` holds the one-sentence summary and two figures the skill map shows for each participant's entry map. |
-| `state/` | The store: `app-state.ts` defines the state, `store.ts` the hooks. |
+| `state/` | The store: `app-state.ts` defines the state, `state-store.ts` loads, saves and follows it through a `StateStorage` from `storage.ts` (localStorage in the app, memory in tests), and `store.ts` binds it to localStorage and provides the hooks. |
 | `server/` | `claude.ts`, the only module that talks to the Claude API, and `chat-protocol.ts`, the request types and wire format that `client/` and `components/` import as well. |
 | `client/` | Browser helpers: calls to the app's own routes, and `dictation.ts`, the speech-to-text hook. |
 | `components/` | Shared UI: the shell with its route guard, the theme switch, the chat window and small building blocks. |
@@ -32,6 +32,8 @@ There is no database. State lives in the browser and is saved to `localStorage`,
 ## State
 
 `AppState` has one slice per feature: `interview`, `hackathon`, `skillMaps`, `learningPath` and `sync`. A screen reads and changes its slice with `useSlice("hackathon")`, which returns the slice and an update function. The update function receives the latest slice, so it is safe to call after a streamed reply. `useViewer()` returns who is looking, and `useAppState()` returns everything for screens that combine slices, such as the team results.
+
+The saved state exists only in the browser, so the server cannot render anything that depends on it. `AppShell` therefore asks `useStateLoaded()` once: on the server and while the page hydrates it renders a neutral frame, the header without the menu and view controls and an empty main, and from the next render on it renders the menu, the controls and the screen against the saved state. No screen ever sees a placeholder state, so a screen may seed its own `useState` from state, for example the cycle it opens on. Anything that reads state outside that gate fails the build, because the store's server snapshot throws. Since the screens appear after the browser has looked for the address's fragment, the route guard in `AppShell` scrolls to it once when the content first appears, which is how `/skill-map#learning-path` and the `/learning-path` redirect land on the learning path.
 
 Hackathon work is stored per participant, `hackathon.taskRuns[taskId][participantId]`, because a team can have several people in one role and each of them works on the role task. Use `runOf()` and `withRun()` from `domain/hackathon.ts` to read and change a run.
 

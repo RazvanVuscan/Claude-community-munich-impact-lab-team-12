@@ -1,6 +1,5 @@
 "use client";
 
-import { useEffect, useRef } from "react";
 import { Button, Card, PageHeader, StatusPill, StubNote } from "@/components/ui";
 import { participantScreen } from "@/components/participantScreen";
 import { fieldById } from "@/data/fields";
@@ -15,8 +14,6 @@ import { finishPracticeTask } from "./finish-practice";
  */
 export const LearningPathSection = participantScreen(LearningPath);
 
-const ANCHOR = "learning-path";
-
 function LearningPath({ participant }: { participant: Participant }) {
   const [path] = useSlice("learningPath");
   const tasks = path.byParticipant[participant.id] ?? [];
@@ -24,18 +21,8 @@ function LearningPath({ participant }: { participant: Participant }) {
   const finish = (taskId: string) =>
     updateState((current) => finishPracticeTask(current, participant.id, taskId, new Date().toISOString()));
 
-  // The page renders in the browser after the store loads, so the browser's own
-  // jump to #learning-path finds nothing. Scroll here instead, one frame late,
-  // because the router resets the scroll after a redirect lands on this page.
-  const sectionRef = useRef<HTMLElement>(null);
-  useEffect(() => {
-    if (window.location.hash !== `#${ANCHOR}`) return;
-    const frame = requestAnimationFrame(() => sectionRef.current?.scrollIntoView());
-    return () => cancelAnimationFrame(frame);
-  }, []);
-
   return (
-    <section ref={sectionRef} id={ANCHOR} className="mt-12 scroll-mt-6 border-t border-line pt-8">
+    <section id="learning-path" className="mt-12 scroll-mt-6 border-t border-line pt-8">
       <PageHeader
         level="h2"
         title="Your learning path"
