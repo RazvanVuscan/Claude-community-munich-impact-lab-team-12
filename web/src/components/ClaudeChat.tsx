@@ -2,15 +2,11 @@
 
 import { useEffect, useRef, useState } from "react";
 import { streamChat } from "@/client/claude";
+import { useDictation } from "@/client/dictation";
 import { chatMessage, type ChatMessage, type ChatTurn } from "@/domain/chat";
+import { DictationButton } from "./DictationButton";
 import { Button } from "./ui";
 
-/**
- * The one chat window of the product. The entry interview, the role tasks and
- * the practice feedback all use it, each with its own system prompt. The
- * conversation itself lives in app state, so the parent passes it in and
- * receives every change.
- */
 export interface ClaudeChatProps {
   system: string;
   messages: ChatMessage[];
@@ -27,20 +23,30 @@ function toApiMessages(messages: ChatMessage[]): ChatTurn[] {
   return turns[0]?.role === "assistant" ? [{ role: "user", content: "Please begin." }, ...turns] : turns;
 }
 
+/**
+ * The one chat window of the product. The entry interview and the role tasks
+ * use it, each with its own system prompt. The conversation itself lives in
+ * app state, so the parent passes it in and receives every change.
+ */
 export function ClaudeChat(props: ClaudeChatProps) {
   const { system, messages, onMessagesChange, mockReply, disabled } = props;
   const [draft, setDraft] = useState("");
   const [pending, setPending] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const endRef = useRef<HTMLDivElement>(null);
+  // Spoken phrases are added to the draft, so the participant can read and fix them before sending.
+  const dictation = useDictation((text) =>
+    setDraft((current) => (current.trim() ? `${current.trimEnd()} ${text}` : text)),
+  );
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ block: "nearest" });
   }, [messages.length, pending]);
 
   async function send() {
-    const text = draft.trim();
-    if (!text || pending !== null) return;
+    if (pending !== null || !(draft.trim() || dictation.interim.trim())) return;
+    // Whatever was heard but not settled yet belongs to this message, not the next one.
+    const text = [draft.trim(), dictation.finishNow()].filter(Boolean).join(" ");
     const next = [...messages, chatMessage("user", text)];
     onMessagesChange(next);
     setDraft("");
@@ -74,31 +80,34 @@ export function ClaudeChat(props: ClaudeChatProps) {
       </div>
       {error ? <p className="text-sm text-red-700">{error}</p> : null}
       <form
-        className="flex gap-2"
+        className="flex flex-col gap-2"
         onSubmit={(event) => {
           event.preventDefault();
           void send();
         }}
       >
-        <textarea
-          name="message"
-          aria-label="Message to Claude"
-          className="min-h-11 flex-1 resize-y rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm"
-          rows={2}
-          value={draft}
-          placeholder={props.placeholder ?? "Write to Claude"}
-          disabled={disabled}
-          onChange={(event) => setDraft(event.target.value)}
-          onKeyDown={(event) => {
-            if (event.key === "Enter" && !event.shiftKey) {
-              event.preventDefault();
-              void send();
-            }
-          }}
-        />
-        <Button type="submit" disabled={disabled || pending !== null || !draft.trim()}>
-          Send
-        </Button>
+        <div className="flex gap-2">
+          <textarea
+            name="message"
+            aria-label="Message to Claude"
+            className="min-h-11 flex-1 resize-y rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm"
+            rows={2}
+            value={draft}
+            placeholder={props.placeholder ?? "Write to Claude"}
+            disabled={disabled}
+            onChange={(event) => setDraft(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === "Enter" && !event.shiftKey) {
+                event.preventDefault();
+                void send();
+              }
+            }}
+          />
+          <Button type="submit" disabled={disabled || pending !== null || !(draft.trim() || dictation.interim.trim())}>
+            Send
+          </Button>
+        </div>
+        <DictationButton dictation={dictation} disabled={disabled} />
       </form>
     </div>
   );

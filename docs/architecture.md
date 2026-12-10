@@ -21,11 +21,11 @@ There is no database. State lives in the browser and is saved to `localStorage`,
 | `app/` | Routes. Each page only renders its feature's screen. `navigation.ts` lists the screens and which views may open them. |
 | `app/api/claude/` | The server routes that call Claude. |
 | `features/<name>/` | One folder per feature: its screen, its prompts and anything only it needs. |
-| `domain/` | Types and pure functions. Each feature slice has one file, and `team-results.ts` computes the team-level figures from the slices. `team.ts` (people, roles and views), `chat.ts` and `work-status.ts` are shared by all of them. |
+| `domain/` | Types and pure functions, named after the feature slice they serve. The skill map has two files: `skill-map.ts` with its types and `skill-map-evidence.ts` with the rules for how work evidence changes a map. `team-results.ts` computes the team-level figures from the slices. `team.ts` (people, roles and views), `chat.ts` and `work-status.ts` are shared by all of them. |
 | `data/` | Seeded demo data: the team, the skill map fields in `fields.ts`, the hackathon, and one seed file per slice. `seed-map-evidence.ts` builds the seeded maps from entry levels and evidence. |
 | `state/` | The store: `app-state.ts` defines the state, `store.ts` the hooks. |
 | `server/` | `claude.ts`, the only module that talks to the Claude API, and `chat-protocol.ts`, the request types and wire format that `client/` and `components/` import as well. |
-| `client/` | Browser helpers that call the app's own routes. |
+| `client/` | Browser helpers: calls to the app's own routes, and `dictation.ts`, the speech-to-text hook. |
 | `components/` | Shared UI: the shell with its route guard, the chat window and small building blocks. |
 
 ## State
@@ -34,11 +34,15 @@ There is no database. State lives in the browser and is saved to `localStorage`,
 
 Hackathon work is stored per participant, `hackathon.taskRuns[taskId][participantId]`, because a team can have several people in one role and each of them works on the role task. Use `runOf()` and `withRun()` from `domain/hackathon.ts` to read and change a run.
 
-The skill map is the contract between the features. The interview writes the baseline to `skillMaps.byParticipant[id].entry`, the hackathon and the learning path add evidence to `current` with `withEvidence()` from `domain/skill-map.ts`, and the skill map and team screens only read. A level only moves up, and every level carries the evidence behind it.
+The skill map is the contract between the features. The interview writes the baseline to `skillMaps.byParticipant[id].entry` and the same levels to `current`, every level resting on the interview; the rules below read the level from `current`, so with `current` left empty no correction could ever arise. The hackathon and the learning path add evidence to `current` with `withWorkEvidence()` from `domain/skill-map-evidence.ts`, and the skill map and team screens only read. Work evidence supersedes the interview: on a field whose level still rests on the interview, the first work evidence sets the level the work showed. If that is lower, it becomes a pending `LevelCorrection`, which the skill map screen explains to the participant, and the level changes only when they accept it with `acceptCorrection()`. While a correction waits, the menu and the home page show a count that points to the skill map. If they decline, the interview level stays, the field says so, and the next work evidence asks again. Once a level rests on work, it only moves up. Every level carries the evidence behind it.
 
 The seed data keeps to the same contract. Hackathon evidence on a map comes only from the fields that the participant's handed-in role tasks target. Each practice task targets a field that was still at level `open` after the hackathon, and every finished practice task adds evidence to its field. The length of the learning path comes from the team, where the provider sets it.
 
 When the shape of `AppState` changes, raise `STATE_VERSION` in `state/app-state.ts`, so browsers drop saved state that no longer fits.
+
+## Speaking instead of typing
+
+Every chat box has a button underneath that turns speech into text, so a participant can speak an answer instead of formulating it in writing. `useDictation()` in `client/dictation.ts` wraps the browser's own speech recognition, the Web Speech API, and listens in the browser's language. What it hears goes into the draft, where the participant can read and fix it before sending; nothing is sent on its own. It needs no key and no server route. Chrome, Edge and Safari support it, Firefox does not, and there the button is hidden. The browser hands the audio to its maker's speech service, Google's in Chrome and Microsoft's in Edge, so spoken answers leave the machine; a line next to the button says so. Sending a message while the button listens stops it at once and keeps the words heard so far in that message. Every text box a participant writes in must have the button: `ClaudeChat` brings it along, and any other text box adds `DictationButton` with its own `useDictation()`.
 
 ## Who sees what
 
@@ -49,8 +53,18 @@ Each entry in `NAV_ITEMS` in `app/navigation.ts` lists the views that may open i
 | Entry interview, skill map, learning path | own data only | no | no |
 | Hackathon, including how each role used Claude | yes | yes | no |
 | Team results | no | yes | yes |
+| Templates menu | yes | yes | yes |
+| Template shortlist on that menu | no | yes | yes |
 
-This follows the visibility rules of the problem statement. Whether the facilitator's view of the hackathon ends with the event is still open, and so is how team results stay anonymous in a team of five; both are listed in [todo.md](todo.md).
+This follows the visibility rules of the problem statement. The template shortlist is built from every entry map, private ones included, so it is a team-level result and follows the team results row: `TemplatesScreen` asks `canView("/team", …)` before it builds it. Whether the facilitator's view of the hackathon ends with the event is still open, and so is how team results stay anonymous in a team of five; both are listed in [todo.md](todo.md).
+
+## Templates and the shortlist
+
+A template is a challenge the platform offers, ready to run, with a role piece for every role: the work that role does across the cycles and the skill map fields it targets. The template the demo team plays is derived from `data/hackathon.ts`, so it cannot drift from what runs; only its difficulty and "best for" line are written by hand. The other five are seeded previews.
+
+What a template trains is computed, not written by hand. A field counts once for every role piece that targets it, and a field that two or more roles practise is a focus field of the template. The card shows every area with its fields and highlights the focus fields, the area filter keeps the templates with a focus field in that area, and the table at the bottom compares all templates field by field.
+
+The shortlist ranks the templates for the team from the entry maps in `skillMaps` and only reads them. For every role piece, every person in that role with an entry map and every field the piece targets, it adds 3 for open, 2 for tried, 1 for solid and 0 for strong, and divides by the maximum. A field missing from an entry map was not mentioned in the interview and counts as open. The team's average entry level over every field then sets the difficulty it fits: below 0.8 Starter, below 1.6 Intermediate, otherwise Advanced. A template loses 15% of its match for each step its difficulty sits away from that. People without an entry map are left out, and reasons count people and never name them.
 
 ## Calling Claude
 
@@ -66,14 +80,15 @@ The API key goes into a `.env` file in the repository root, which git ignores. N
 
 ## Where each workstream plugs in
 
-The five workstreams can run at the same time, because each one owns its folder and, where it has one, its slice. The team results screen has no slice of its own; it only reads the others.
+The six workstreams can run at the same time, because each one owns its folder and, where it has one, its slice. The team results screen has no slice of its own; it only reads the others.
 
 | Workstream | Route | Owns | Starting point |
 | --- | --- | --- | --- |
 | Entry interview | `/interview` | `features/interview/`, `domain/interview.ts`, `data/seed-interview.ts` | The chat works. `finish()` in `InterviewScreen.tsx` writes an empty baseline where the derived map belongs. |
 | Hackathon cycle | `/hackathon` | `features/hackathon/`, `domain/hackathon.ts`, `data/hackathon.ts`, `data/seed-hackathon.ts` | One task per role and cycle works with Claude. The quiz data is seeded but not shown. |
-| Skill map | `/skill-map` | `features/skill-map/`, `domain/skill-map.ts`, `data/fields.ts`, `data/seed-skill-maps.ts`, `data/seed-map-evidence.ts` | Before and after levels render as a list. |
+| Skill map | `/skill-map` | `features/skill-map/`, `domain/skill-map.ts`, `domain/skill-map-evidence.ts`, `data/fields.ts`, `data/seed-skill-maps.ts`, `data/seed-map-evidence.ts` | The map is drawn as islands per area with fog over open fields; Before and Today switch between the entry map and the latest one. A detail panel lists every piece of evidence for the selected field, the route shows the hackathon task that trains it, and any level correction waiting for an answer sits above the map. The hackathon and learning path workstreams call `withWorkEvidence()` and do not change it. |
 | Learning path | `/learning-path` | `features/learning-path/`, `domain/learning-path.ts`, `data/seed-learning-path.ts` | Seeded tasks and feedback render as a list. |
+| Hackathon templates | `/templates` | `features/templates/` | The menu of templates with what each trains, and the shortlist for the team, both described in [Templates and the shortlist](#templates-and-the-shortlist). Choosing a template for a team is not wired up. |
 | Team results | `/team` | `features/team/`, `domain/team-results.ts` | Figures and distributions per field, entry compared with today, from every map that exists. |
 
 To keep the workstreams from colliding, each one changes only what it owns. The home page in `features/home/` belongs to the shell, together with the shared files in `components/`, `state/`, `server/`, `client/`, `app/navigation.ts`, `domain/team.ts`, `domain/chat.ts`, `domain/work-status.ts`, `data/team.ts`, `data/presets.ts` and `data/demo-clock.ts`; in those, a workstream adds and does not rewrite. Something only one feature needs belongs in that feature's folder. A new server route goes under `app/api/<feature>/`.

@@ -10,7 +10,7 @@ import type { ChatMessage } from "@/domain/chat";
 import { EMPTY_INTERVIEW } from "@/domain/interview";
 import { statusAfterActivity } from "@/domain/work-status";
 import { EMPTY_PARTICIPANT_MAPS } from "@/domain/skill-map";
-import { withEntryFor, type Participant } from "@/domain/team";
+import { withParticipant, type Participant } from "@/domain/team";
 import { useSlice } from "@/state/store";
 import { INTERVIEW_OPENING, interviewMockReply, interviewSystemPrompt } from "./prompts";
 
@@ -29,20 +29,20 @@ function Interview({ participant }: { participant: Participant }) {
   const save = (next: ChatMessage[]) =>
     updateInterviews((slice) => ({
       ...slice,
-      byParticipant: withEntryFor(slice.byParticipant, participant.id, { status: statusAfterActivity(interview.status), messages: next }),
+      byParticipant: withParticipant(slice.byParticipant, participant.id, { status: statusAfterActivity(interview.status), messages: next }),
     }));
 
   const finish = () => {
     updateInterviews((slice) => ({
       ...slice,
-      byParticipant: withEntryFor(slice.byParticipant, participant.id, { status: "done", messages }),
+      byParticipant: withParticipant(slice.byParticipant, participant.id, { status: "done", messages }),
     }));
     // The baseline starts empty here; deriving it from the transcript is the interview workstream's job.
     updateMaps((slice) => {
       const maps = slice.byParticipant[participant.id] ?? EMPTY_PARTICIPANT_MAPS;
       return {
         ...slice,
-        byParticipant: withEntryFor(slice.byParticipant, participant.id, { ...maps, entry: maps.entry ?? {}, current: maps.current ?? {} }),
+        byParticipant: withParticipant(slice.byParticipant, participant.id, { ...maps, entry: maps.entry ?? {}, current: maps.current ?? {} }),
       };
     });
   };

@@ -9,6 +9,7 @@ import { TEAM, roleById } from "@/data/team";
 import { viewerFromKey, viewerKey } from "@/domain/team";
 import { useDemoPreset, useViewer } from "@/state/store";
 import { Card } from "./ui";
+import { CORRECTIONS_HREF, useWaitingCorrections, waitingText } from "./waiting-corrections";
 
 /**
  * Header, navigation and the demo controls that stand in for real accounts.
@@ -19,6 +20,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const { viewer } = useViewer();
   const items = NAV_ITEMS.filter((item) => canView(item.href, viewer.kind));
+  const waiting = useWaitingCorrections();
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -37,6 +39,14 @@ export function AppShell({ children }: { children: ReactNode }) {
                   className={`rounded-md px-2.5 py-1.5 ${active ? "bg-indigo-50 font-medium text-indigo-700" : "text-stone-600 hover:bg-stone-100"}`}
                 >
                   {item.label}
+                  {item.href === CORRECTIONS_HREF && waiting > 0 ? (
+                    <>
+                      <span aria-hidden="true" className="ml-1.5 rounded-full bg-amber-500 px-1.5 py-0.5 text-xs font-semibold text-white">
+                        {waiting}
+                      </span>
+                      <span className="sr-only">, {waitingText(waiting)}</span>
+                    </>
+                  ) : null}
                 </Link>
               );
             })}

@@ -18,17 +18,17 @@ So the first task of the entry interview and the first task of the hackathon cyc
 
 ## Entry interview
 
-- [ ] Turn the transcript into the entry skill map with `askClaudeJson`. Done when finishing the interview fills `skillMaps.byParticipant[id].entry` with a level and one piece of evidence per field mentioned, and the levels match what was said.
+- [ ] Turn the transcript into the entry skill map with `askClaudeJson`. Done when finishing the interview fills `skillMaps.byParticipant[id].entry` and `current` with the same levels and one piece of evidence per field mentioned, every level resting on the interview, the levels match what was said, and lower work evidence on one of those fields afterwards raises a level correction.
 - [ ] End the interview on its own once Claude has enough. Done when Claude closes the conversation after it has covered every area of the map, and the "Finish interview" button is gone.
 
 ## Hackathon cycle
 
-- [ ] Write evidence to the skill map when a task is handed in. Done when handing in a task adds evidence to `current` for exactly the task's `fieldIds` with `withEvidence`, the way the seed data does.
+- [ ] Write evidence to the skill map when a task is handed in. Done when handing in a task adds evidence to `current` for exactly the task's `fieldIds` with `withWorkEvidence`, at the level the work showed, the way the seed data does.
 - [ ] Show the quiz of each learning unit. Done when a participant can answer it once per cycle and the answer is stored in `hackathon.quizAnswers`.
 - [ ] Let the facilitator move the team to the next cycle. Done when the facilitator's button changes `hackathon.currentCycleId` and every participant's view opens on the new cycle.
 - [ ] Show teammates' handed-in results. Done when a participant in cycle 3 can read every result handed in during cycles 1 and 2.
 - [ ] Show what Claude did per role, not only counts. Done when the shared "How each role is using Claude" view shows each role's last result next to its prompt count.
-- [ ] Add the feedback survey at the end of the hackathon. Done when every participant can answer a short survey and the answers appear only as team totals.
+- [ ] Add the feedback survey at the end of the hackathon. Done when every participant can answer a short survey, every free-text answer has the button for speaking instead of typing, and the answers appear only as team totals.
 
 ## Skill map
 
@@ -39,15 +39,21 @@ So the first task of the entry interview and the first task of the hackathon cyc
 
 ## Learning path
 
-- [ ] Collect the team's current sprint challenges. Done when a participant can enter and edit them and they appear in `learningPath.sprintChallenges`.
+- [ ] Collect the team's current sprint challenges. Done when a participant can enter and edit them, the text box has the button for speaking instead of typing, and they appear in `learningPath.sprintChallenges`.
 - [ ] Generate the practice tasks. Done when the path is built from the fields at level `open` and the sprint challenges, the way the seed data is, and every task names both.
-- [ ] Let a participant submit practice and get feedback from Claude. Done when the submission and Claude's feedback are stored on the task and only that participant sees them.
-- [ ] Write practice evidence to the skill map. Done when a finished practice task adds evidence to its field with `withEvidence`.
+- [ ] Let a participant submit practice and get feedback from Claude. Done when the submission and Claude's feedback are stored on the task and only that participant sees them, and the submission box has the button for speaking instead of typing.
+- [ ] Write practice evidence to the skill map. Done when a finished practice task adds evidence to its field with `withWorkEvidence`, at the level the practice showed.
+- [ ] Follow accepted level corrections. Done when accepting a correction that takes a field back to `open` adds a practice task for that field to the path, and the path never targets a field whose correction still waits for an answer.
 
 ## Team results
 
 - [ ] Decide whether the team screen needs a chart or the provider's adoption report for the demo. Done when the decision is recorded here and, if yes, built.
 - [ ] Show the success measures of the hackathon day. Done when the team screen shows whether the team demoed its project and the team totals of the survey and the quizzes.
+
+## Templates
+
+- [ ] Let the facilitator choose a template for the team. Done when choosing one on the templates screen sets the challenge the hackathon screen runs, and the "Playing today" mark follows the choice.
+- [ ] Derive the remaining templates' role pieces from real cycle data. Done when every template has cycles and role tasks like `data/hackathon.ts`, and its card is computed from them the way the Mars Canteen card is.
 
 ## Out of scope for the prototype
 
@@ -60,6 +66,7 @@ The problem statement asks for these, but the prototype stands in for them with 
 
 ## Risks and open issues
 
+- Speaking instead of typing uses the browser's speech recognition. The browser hands the audio to its maker's speech service, Google's in Chrome and Microsoft's in Edge, so spoken interview answers leave the machine. Decide before a real customer uses it whether that is acceptable or whether transcription needs a provider under a data agreement.
 - The chat route of a public deployment is open to anyone who knows the address. See the deployment section of the architecture document.
-- Team-level results of five people can reveal a single person. In the "after" demo data two maps are shared, so subtracting them from the team totals narrows the private maps down further. The facilitator has a second way in: they see both the per-role hackathon view and the team results, and with one person per role and evidence that follows the handed-in tasks, the two together point to individual levels. This is an open point in the problem statement and the prototype does nothing about it.
+- Team-level results of five people can reveal a single person. In the "after" demo data two maps are shared, so subtracting them from the team totals narrows the private maps down further. The facilitator has a second way in: they see both the per-role hackathon view and the team results, and with one person per role and evidence that follows the handed-in tasks, the two together point to individual levels. The template shortlist adds a third: it is built from every entry map, and a count such as "4/4 still open or tried" states the level of every mapped person in that field. Like the team results it is hidden from participants, but the facilitator and the L&D manager see it. This is an open point in the problem statement and the prototype does nothing about it.
 - Whether the facilitator's view of the hackathon ends when the event does is an open point in the problem statement. The prototype keeps it open: in the "after" demo data the facilitator still sees how each role used Claude. The same question applies to the team, which the problem statement gives this view "during the hackathon"; in the "after" demo data participants still see it too.

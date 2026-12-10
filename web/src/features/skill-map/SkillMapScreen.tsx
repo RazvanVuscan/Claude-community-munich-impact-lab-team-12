@@ -6,26 +6,29 @@ import { FIELDS, SKILL_AREAS, fieldById, fieldsInArea } from "@/data/fields";
 import { HACKATHON } from "@/data/hackathon";
 import { TEAM, roleById } from "@/data/team";
 import { runOf } from "@/domain/hackathon";
-import { growth, levelOf, type Evidence, type FieldId, type SkillLevel, type SkillMap } from "@/domain/skill-map";
-import { withEntryFor, type Participant } from "@/domain/team";
+import { levelIndex, levelOf, type FieldId, type ParticipantMaps, type SkillLevel, type SkillMap } from "@/domain/skill-map";
+import { acceptCorrection, declineCorrection, keptInterviewLevel } from "@/domain/skill-map-evidence";
+import { withParticipant, type Participant } from "@/domain/team";
 import { useAppState, useSlice, useViewer } from "@/state/store";
+import { DATE, type Moment } from "./display";
+import { FieldDetail } from "./FieldDetail";
 import { HexMap, type TileMark } from "./HexMap";
+import { LevelCorrectionCard } from "./LevelCorrectionCard";
 import { LEVEL_TEXT, isGap, levelSummary } from "./levels";
 import { ENTRY_PROFILES } from "./profiles";
 import s from "./skill-map.module.css";
 
 export const SkillMapScreen = participantScreen(SkillMap);
 
-type Moment = "before" | "today";
 type Filter = "all" | "strengths" | "gaps";
 
-const SOURCE_LABEL: Record<Evidence["source"], string> = {
-  interview: "Entry interview",
-  hackathon: "Hackathon",
-  practice: "Practice",
-};
-
-const DATE = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "Europe/Berlin" });
+/**
+ * Levels a field moved between the entry map and the latest one. Negative when
+ * the participant accepted a level correction from their work.
+ */
+function levelChange(entry: SkillMap | null, current: SkillMap | null, fieldId: FieldId): number {
+  return levelIndex(levelOf(current, fieldId)) - levelIndex(levelOf(entry, fieldId));
+}
 
 function firstName(participant: Participant) {
   return participant.name.split(" ")[0];
@@ -47,9 +50,9 @@ function SkillMap({ participant }: { participant: Participant }) {
   const role = roleById(participant.roleId);
   const route = routeFor(participant);
 
-  const hasGrown = !!maps?.entry && FIELDS.some((f) => growth(maps.entry, maps.current, f.id) > 0);
+  const hasChanged = !!maps?.entry && FIELDS.some((f) => levelChange(maps.entry, maps.current, f.id) !== 0);
   const [momentChoice, setMoment] = useState<Moment | null>(null);
-  const moment: Moment = hasGrown ? (momentChoice ?? "today") : "before";
+  const moment: Moment = hasChanged ? (momentChoice ?? "today") : "before";
   const [filter, setFilter] = useState<Filter>("all");
   const [selected, setSelected] = useState<FieldId>(FIELDS[0].id);
   const [flash, setFlash] = useState<number | null>(null);
@@ -84,9 +87,9 @@ function SkillMap({ participant }: { participant: Participant }) {
 
   const marks: Record<FieldId, TileMark> = {};
   for (const field of FIELDS) {
-    const grew = growth(maps.entry, maps.current, field.id);
-    const badge =
-      moment === "today" ? (grew > 0 ? `+${grew}` : undefined) : cycleOfField[field.id]?.toString();
+    const change = levelChange(maps.entry, maps.current, field.id);
+    const changeBadge = change > 0 ? `+${change}` : change < 0 ? `\u2212${-change}` : undefined;
+    const badge = moment === "today" ? changeBadge : cycleOfField[field.id]?.toString();
     marks[field.id] = { badge, dim: !passes(field.id) };
   }
 
@@ -98,11 +101,13 @@ function SkillMap({ participant }: { participant: Participant }) {
     .flatMap((e) => e.evidence)
     .find((e) => e.source === "interview")?.at;
 
-  const toggleShared = () =>
+  /** Changes this participant's maps, starting from the latest saved state. */
+  const changeMaps = (change: (latest: ParticipantMaps) => ParticipantMaps) =>
     update((slice) => ({
       ...slice,
-      byParticipant: withEntryFor(slice.byParticipant, participant.id, { ...maps, shared: !maps.shared }),
+      byParticipant: withParticipant(slice.byParticipant, participant.id, change(slice.byParticipant[participant.id] ?? maps)),
     }));
+  const toggleShared = () => changeMaps((latest) => ({ ...latest, shared: !latest.shared }));
 
   const select = (id: FieldId, scroll: boolean) => {
     setSelected(id);
@@ -160,6 +165,19 @@ function SkillMap({ participant }: { participant: Participant }) {
         </div>
       </header>
 
+      {maps.pendingCorrections.length > 0 ? (
+        <div className="space-y-4">
+          {maps.pendingCorrections.map((correction) => (
+            <LevelCorrectionCard
+              key={correction.fieldId}
+              correction={correction}
+              onAccept={() => changeMaps((latest) => acceptCorrection(latest, correction.fieldId))}
+              onDecline={() => changeMaps((latest) => declineCorrection(latest, correction.fieldId))}
+            />
+          ))}
+        </div>
+      ) : null}
+
       <section id="skill-map-chart" style={{ scrollMarginTop: 16 }} aria-labelledby="map-h">
         <div className={s.sectionHead}>
           <div>
@@ -178,8 +196,8 @@ function SkillMap({ participant }: { participant: Participant }) {
               <button
                 type="button"
                 aria-pressed={moment === "today"}
-                disabled={!hasGrown}
-                title={hasGrown ? undefined : "Nothing has changed since the entry interview yet"}
+                disabled={!hasChanged}
+                title={hasChanged ? undefined : "Nothing has changed since the entry interview yet"}
                 onClick={() => setMoment("today")}
               >
                 Today
@@ -199,15 +217,17 @@ function SkillMap({ participant }: { participant: Participant }) {
         <p className={s.mapNote}>
           {moment === "before"
             ? "Click a tile for the evidence from the entry interview. The number in the circle is the hackathon cycle whose role task trains that field."
-            : "Click a tile for all its evidence. The circle shows how many levels the field rose since the entry interview."}
+            : "Click a tile for all its evidence. The circle shows how many levels the field moved since the entry interview."}
         </p>
-        <Detail
+        <FieldDetail
           fieldId={selected}
           map={map}
           entry={maps.entry}
           moment={moment}
           cycle={cycleOfField[selected]}
           cycleTitle={route.find((r) => r.n === cycleOfField[selected])?.task?.title}
+          pending={maps.pendingCorrections.some((c) => c.fieldId === selected)}
+          keptInterview={keptInterviewLevel(maps, selected)}
           onStep={goStep}
         />
       </section>
@@ -319,8 +339,10 @@ function SkillMap({ participant }: { participant: Participant }) {
       <footer className={s.foot}>
         <p className="m-0">
           The baseline comes from the entry interview; every later level comes from work handed in during the hackathon or
-          on the learning path. A level only moves up, and each one carries the evidence behind it. The levels are
-          Claude&rsquo;s assessment of what the sources show; what does not appear in them cannot be seen.
+          on the learning path. The first work on a field replaces the interview level, and if the work shows less, the
+          map asks you before it lowers the level. After that, a level only moves up, and each one carries the evidence
+          behind it. The levels are Claude&rsquo;s assessment of what the sources show; what does not appear in them
+          cannot be seen.
         </p>
       </footer>
     </div>
@@ -337,78 +359,6 @@ function Legend() {
         </li>
       ))}
     </ul>
-  );
-}
-
-function Detail({
-  fieldId,
-  map,
-  entry,
-  moment,
-  cycle,
-  cycleTitle,
-  onStep,
-}: {
-  fieldId: FieldId;
-  map: SkillMap | null;
-  entry: SkillMap;
-  moment: Moment;
-  cycle?: number;
-  cycleTitle?: string;
-  onStep: (n: number) => void;
-}) {
-  const field = fieldById(fieldId);
-  if (!field) return null;
-  const area = SKILL_AREAS.find((a) => a.id === field.areaId);
-  const level = levelOf(map, fieldId);
-  const before = levelOf(entry, fieldId);
-  const grew = moment === "today" && level !== before;
-  const evidence = map?.[fieldId]?.evidence ?? [];
-  const gap = isGap(level);
-
-  return (
-    <div className={s.detail} aria-live="polite">
-      <div>
-        <p className={s.eyebrow}>{area?.label}</p>
-        <h3 className={s.detailTitle}>{field.label}</h3>
-        <span className={`${s.chip} ${s[`chip-${level}`]}`}>{LEVEL_TEXT[level].label}</span>
-        <span className={s.chipNote}>{LEVEL_TEXT[level].note}</span>
-        {grew ? <span className={s.was}>was {LEVEL_TEXT[before].label} before</span> : null}
-        <p className="mt-3 mb-0 text-sm" style={{ color: "var(--muted)" }}>
-          {field.description}
-        </p>
-      </div>
-      <div>
-        <p className={s.k}>{level === "open" ? "Where it stands" : "Evidence"}</p>
-        <ul className={s.evList}>
-          {evidence.map((e, i) => (
-            <li key={i}>
-              <span className={`${s.src} ${s[`src-${e.source}`] ?? ""}`}>{SOURCE_LABEL[e.source]}</span>
-              <span>
-                {e.text}
-                <span className={s.evDate}>{DATE.format(new Date(e.at))}</span>
-              </span>
-            </li>
-          ))}
-          {evidence.length === 0 ? <li className="text-sm">No evidence yet.</li> : null}
-        </ul>
-        {cycle && cycleTitle ? (
-          <>
-            <p className={s.k}>{moment === "before" && gap ? "Trained in the hackathon" : "Hackathon task"}</p>
-            <button type="button" className={s.steplink} onClick={() => onStep(cycle)}>
-              <span className={s.num}>{cycle}</span>
-              {cycleTitle}
-            </button>
-          </>
-        ) : null}
-        {gap ? (
-          <>
-            <p className={`${s.k} mt-4`}>Quick win</p>
-            <p className={s.v}>{field.quickWin}</p>
-          </>
-        ) : null}
-      </div>
-    </div>
   );
 }
 

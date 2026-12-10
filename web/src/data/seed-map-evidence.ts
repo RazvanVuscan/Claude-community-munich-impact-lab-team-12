@@ -2,19 +2,14 @@
  * How the seeded skill maps come about: the entry levels from the interview,
  * evidence from the role tasks handed in during the hackathon, and evidence
  * from finished practice tasks. In the demo data, each piece of evidence from
- * work moves its field up one level.
+ * work shows its field one level above where it stood, except for the
+ * level corrections listed below.
  */
-import {
-  SKILL_LEVELS,
-  levelIndex,
-  levelOf,
-  withEvidence,
-  type Evidence,
-  type SkillLevel,
-  type SkillMap,
-} from "@/domain/skill-map";
+import { EMPTY_PARTICIPANT_MAPS, SKILL_LEVELS, levelIndex, levelOf, type Evidence, type FieldId, type ParticipantMaps, type SkillLevel, type SkillMap } from "@/domain/skill-map";
+import { withWorkEvidence } from "@/domain/skill-map-evidence";
+import { allTasks } from "@/domain/hackathon";
 import type { PracticeTask } from "@/domain/learning-path";
-import type { Participant } from "@/domain/team";
+import type { Participant, ParticipantId } from "@/domain/team";
 import { FIELDS } from "./fields";
 import { DEMO_DATES } from "./demo-clock";
 import { HACKATHON } from "./hackathon";
@@ -27,11 +22,11 @@ type EntrySeed = [level: number, note: string];
  * 2 solid, 3 strong); the note is the evidence behind that level, or for an
  * open field what the person does today instead.
  */
-const ENTRY: Record<string, EntrySeed[]> = {
+const ENTRY: Record<ParticipantId, EntrySeed[]> = {
   "p-mara": [
     [1, "Pasted a stakeholder email into Claude and asked for a reply. Added who the stakeholder is only after the first answer missed the tone."],
     [0, "Has not yet given Claude an example or a format to follow; rewrites the output by hand instead."],
-    [1, "Asked Claude twice to shorten a release note, then finished it alone."],
+    [2, "Described refining a release note with Claude over three rounds of feedback on tone and length last sprint."],
     [1, "Drafted one user story with Claude in November. The acceptance criteria needed a full rewrite."],
     [0, "Reads the customer feedback export by hand before each sprint review, about half a day each time."],
     [0, "Takes Claude's answers as they come. No habit yet of checking claims or numbers against the source."],
@@ -100,16 +95,32 @@ const ENTRY: Record<string, EntrySeed[]> = {
   ],
 };
 
+/**
+ * Level corrections in the demo data: where a handed-in task showed less than
+ * the participant described in the entry interview. Mara described a recent
+ * example of refining a draft through feedback, which put the field at
+ * "solid", but she handed in her cycle 2 backlog after a single round of
+ * feedback, so the work points to "tried". This is the question the demo asks
+ * her on the skill map.
+ */
+const SEEDED_CORRECTIONS: Array<{ participantId: ParticipantId; taskId: string; fieldId: FieldId; to: SkillLevel }> = [
+  { participantId: "p-mara", taskId: "cycle-2-product-owner", fieldId: "iterate", to: "tried" },
+];
+
 function evidence(source: Evidence["source"], text: string): Evidence {
   return { source, text, at: DEMO_DATES[source] };
 }
 
-/** The baseline from the entry interview. Open fields keep the note on what the person does today. */
-export function entryMap(participantId: string): SkillMap {
+/**
+ * The baseline from the entry interview. Every field rests on the interview,
+ * so the first evidence from work can correct it; open fields keep the note on
+ * what the person does today.
+ */
+export function entryMap(participantId: ParticipantId): SkillMap {
   const map: SkillMap = {};
   FIELDS.forEach((field, i) => {
     const [level, note] = ENTRY[participantId][i];
-    map[field.id] = { level: SKILL_LEVELS[level], evidence: [evidence("interview", note)] };
+    map[field.id] = { level: SKILL_LEVELS[level], basis: "interview", evidence: [evidence("interview", note)] };
   });
   return map;
 }
@@ -119,29 +130,30 @@ function oneLevelUp(level: SkillLevel): SkillLevel {
 }
 
 /**
- * The map at the end of the hackathon. Every role task the participant handed
+ * The maps at the end of the hackathon. Every role task the participant handed
  * in adds evidence to exactly the fields that task targets, so the map never
  * claims more than the tasks show.
  */
-export function seededMapAfterHackathon(participant: Participant): SkillMap {
-  const tasks = HACKATHON.cycles.flatMap((cycle) => cycle.tasks).filter((task) => task.roleId === participant.roleId);
-  let map = entryMap(participant.id);
+export function seededMapsAfterHackathon(participant: Participant): ParticipantMaps {
+  const entry = entryMap(participant.id);
+  let maps: ParticipantMaps = { ...EMPTY_PARTICIPANT_MAPS, entry, current: entry };
+  const tasks = allTasks(HACKATHON).filter((task) => task.roleId === participant.roleId);
   for (const task of tasks) {
     for (const fieldId of task.fieldIds) {
-      const proof = evidence("hackathon", `Handed in "${task.title}" in the hackathon: ${task.expectedResult.toLowerCase()}.`);
-      map = withEvidence(map, fieldId, proof, oneLevelUp(levelOf(map, fieldId)));
+      const handedIn = evidence("hackathon", `Handed in "${task.title}" in the hackathon: ${task.expectedResult.toLowerCase()}.`);
+      const correction = SEEDED_CORRECTIONS.find((c) => c.participantId === participant.id && c.taskId === task.id && c.fieldId === fieldId);
+      maps = withWorkEvidence(maps, fieldId, handedIn, correction?.to ?? oneLevelUp(levelOf(maps.current, fieldId)));
     }
   }
-  return map;
+  return maps;
 }
 
-
 /** Adds evidence from every finished practice task to the field it targets. */
-export function withPracticeEvidence(map: SkillMap, tasks: PracticeTask[]): SkillMap {
-  let result = map;
+export function withPracticeEvidence(maps: ParticipantMaps, tasks: PracticeTask[]): ParticipantMaps {
+  let result = maps;
   for (const task of tasks.filter((t) => t.status === "done")) {
-    const proof = evidence("practice", `Finished the practice task "${task.title}".`);
-    result = withEvidence(result, task.fieldId, proof, oneLevelUp(levelOf(result, task.fieldId)));
+    const finished = evidence("practice", `Finished the practice task "${task.title}".`);
+    result = withWorkEvidence(result, task.fieldId, finished, oneLevelUp(levelOf(result.current, task.fieldId)));
   }
   return result;
 }

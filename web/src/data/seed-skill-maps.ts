@@ -1,7 +1,7 @@
-import type { ParticipantMaps, SkillMapsState } from "@/domain/skill-map";
+import { EMPTY_PARTICIPANT_MAPS, type ParticipantMaps, type SkillMapsState } from "@/domain/skill-map";
 import type { ParticipantId } from "@/domain/team";
 import type { DemoPreset } from "./presets";
-import { entryMap, seededMapAfterHackathon, withPracticeEvidence } from "./seed-map-evidence";
+import { entryMap, seededMapsAfterHackathon, withPracticeEvidence } from "./seed-map-evidence";
 import { seedLearningPath } from "./seed-learning-path";
 import { LEAD_PARTICIPANT_ID, TEAM } from "./team";
 
@@ -15,15 +15,15 @@ export function seedSkillMaps(preset: DemoPreset): SkillMapsState {
   const byParticipant: Record<ParticipantId, ParticipantMaps> = {};
   const practice = seedLearningPath(preset).byParticipant;
   for (const participant of TEAM.participants) {
-    const entry = entryMap(participant.id);
     if (preset === "start") {
       const isLead = participant.id === LEAD_PARTICIPANT_ID;
-      byParticipant[participant.id] = { shared: false, entry: isLead ? null : entry, current: isLead ? null : entry };
+      const entry = entryMap(participant.id);
+      byParticipant[participant.id] = isLead ? EMPTY_PARTICIPANT_MAPS : { ...EMPTY_PARTICIPANT_MAPS, entry, current: entry };
     } else {
       // Two teammates chose to share their map with the team.
       const shared = participant.id === "p-jonas" || participant.id === "p-sophie";
-      const current = withPracticeEvidence(seededMapAfterHackathon(participant), practice[participant.id] ?? []);
-      byParticipant[participant.id] = { shared, entry, current };
+      const maps = withPracticeEvidence(seededMapsAfterHackathon(participant), practice[participant.id] ?? []);
+      byParticipant[participant.id] = { ...maps, shared };
     }
   }
   return { byParticipant };

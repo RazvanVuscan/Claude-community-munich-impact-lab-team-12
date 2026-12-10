@@ -42,6 +42,18 @@ _Avoid_: workshop, training
 The deliberately fun problem the team builds a project for during the hackathon, never an item from its real backlog.
 _Avoid_: use case, assignment
 
+**Template**:
+A challenge the platform offers ready to run, with a role piece for every role, a difficulty (starter, intermediate or advanced) and the fields it trains. The facilitator picks one for the team.
+_Avoid_: scenario, use case
+
+**Role piece**:
+The work one role does across all cycles of a template, and the fields that work targets. In the hackathon it is played as one role task per cycle.
+_Avoid_: assignment
+
+**Focus field**:
+A field that two or more role pieces of a template practise. The areas of its focus fields are the template's focus areas.
+_Avoid_: main learning area
+
 **Cycle**:
 One short round of the hackathon: a learning unit followed by a role task for every role.
 _Avoid_: sprint, round, iteration
@@ -77,7 +89,7 @@ One concrete capability on the skill map.
 _Avoid_: skill, competency
 
 **Level**:
-How far a participant is in a field: open, tried, solid or strong. A level only ever moves up.
+How far a participant is in a field: open, tried, solid or strong. A level from the entry interview is a starting point that work evidence supersedes; a level that rests on work only ever moves up.
 _Avoid_: score, grade, rating
 
 **Open field**:
@@ -87,6 +99,10 @@ _Avoid_: gap, weakness
 **Evidence**:
 A record of what a participant actually did, from the entry interview, a role task or a practice task, that backs a level.
 _Avoid_: proof, claim, self-assessment
+
+**Level correction**:
+A lower level that the first evidence from work points to for a field whose level rests on the entry interview. It changes the map only once the participant agrees.
+_Avoid_: downgrade, demotion
 
 **Entry interview**:
 The short chat Claude holds with each participant before the hackathon, from which the first skill map is drawn.
