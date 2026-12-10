@@ -8,10 +8,12 @@
  */
 export {
   acceptLevelCorrection,
+  buildLearningPath,
   declineLevelCorrection,
   finishEntryInterview,
   finishPracticeTask,
   handInRoleTask,
+  type PracticeTaskProposal,
 } from "./participant-work";
 export {
   approveMerge,

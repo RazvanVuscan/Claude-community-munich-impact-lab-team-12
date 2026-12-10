@@ -107,6 +107,9 @@ export interface SyncState {
   sharedBuild: BuildEntry[];
 }
 
+/** A team before its first sync: no records and an empty shared build. */
+export const EMPTY_SYNC: SyncState = { records: {}, sharedBuild: [] };
+
 /** Changes one sync record; screens get it bound to the record they show. */
 export type ChangeRecord = (change: (record: SyncRecord) => SyncRecord) => void;
 

@@ -1,12 +1,10 @@
-import type { LearningPathState, PracticeTask, SprintChallenge } from "@/domain/learning-path";
-import { levelOf, type FieldId } from "@/domain/skill-map";
-import type { Participant, RoleId } from "@/domain/team";
-import { seededMapsAfterHackathon } from "./seed-map-evidence";
-import { TEAM } from "./team";
-import type { DemoPreset } from "./presets";
+import type { SprintChallenge } from "@/domain/learning-path";
+import type { FieldId } from "@/domain/skill-map";
+import type { RoleId } from "@/domain/team";
+import type { PracticeTaskProposal } from "@/domain/team-work";
 
 /** What the team said it is working on in its current sprint. */
-const SPRINT_CHALLENGES: SprintChallenge[] = [
+export const SPRINT_CHALLENGES: SprintChallenge[] = [
   { id: "sc-booking", text: "Move the carrier booking flow to the new pricing API" },
   { id: "sc-onboarding", text: "Cut the drop-off in onboarding for new shippers" },
   { id: "sc-release", text: "Prepare the Q1 release notes and the customer announcement" },
@@ -15,9 +13,10 @@ const SPRINT_CHALLENGES: SprintChallenge[] = [
 type TaskSeed = [title: string, description: string, fieldId: FieldId, sprintChallengeId: string];
 
 /**
- * Practice tasks per role, each built around one sprint challenge. A participant
- * only gets the tasks whose field is still "open" on their map after the
- * hackathon, because the open fields are what the learning path targets.
+ * Practice tasks proposed per role, each built around one sprint challenge.
+ * `buildLearningPath()` keeps only the tasks whose field is still "open" on the
+ * participant's map after the hackathon, because the open fields are what the
+ * learning path targets.
  */
 const TASKS_BY_ROLE: Record<RoleId, TaskSeed[]> = {
   "product-owner": [
@@ -48,32 +47,18 @@ const TASKS_BY_ROLE: Record<RoleId, TaskSeed[]> = {
   ],
 };
 
-const FEEDBACK = "You gave Claude the material and a clear picture of the result, which is why the first draft was usable. Next time, state who reviews the result before you start, because the review was the slow part.";
-
-function tasksFor(participant: Participant): PracticeTask[] {
-  const map = seededMapsAfterHackathon(participant).current;
-  const seeds = TASKS_BY_ROLE[participant.roleId].filter(([, , fieldId]) => levelOf(map, fieldId) === "open");
-  return seeds.map(([title, description, fieldId, sprintChallengeId], i) => {
-    const done = i === 0;
-    return {
-      id: `${participant.id}-practice-${i + 1}`,
-      week: i + 1,
-      title,
-      description,
-      fieldId,
-      sprintChallengeId,
-      status: done ? "done" : i === 1 ? "in-progress" : "not-started",
-      submission: done ? "Done on Tuesday. I pasted the notes, asked for a draft and reworked it twice before sharing it." : null,
-      feedback: done ? FEEDBACK : null,
-    };
-  });
+/** The practice tasks proposed for a participant in this role, in the order their path takes them. */
+export function practiceProposals(roleId: RoleId): PracticeTaskProposal[] {
+  return TASKS_BY_ROLE[roleId].map(([title, description, fieldId, sprintChallengeId]) => ({ title, description, fieldId, sprintChallengeId }));
 }
 
-/** "start": the path does not exist yet. "after": week two of the path. */
-export function seedLearningPath(preset: DemoPreset): LearningPathState {
-  const byParticipant: Record<string, PracticeTask[]> = {};
-  for (const participant of TEAM.participants) {
-    byParticipant[participant.id] = preset === "after" ? tasksFor(participant) : [];
-  }
-  return { lengthWeeks: TEAM.learningPathWeeks, sprintChallenges: preset === "after" ? SPRINT_CHALLENGES : [], byParticipant };
-}
+/**
+ * What every participant submitted for the first task of their path, and
+ * Claude's feedback on it. Submitting practice is not built yet, so the
+ * replay writes both before it finishes the task.
+ */
+export const SEEDED_PRACTICE_SUBMISSION = {
+  submission: "Done on Tuesday. I pasted the notes, asked for a draft and reworked it twice before sharing it.",
+  feedback:
+    "You gave Claude the material and a clear picture of the result, which is why the first draft was usable. Next time, state who reviews the result before you start, because the review was the slow part.",
+};
