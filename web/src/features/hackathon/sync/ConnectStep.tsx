@@ -6,11 +6,12 @@ import { DictationButton } from "@/components/DictationButton";
 import { Button } from "@/components/ui";
 import { TEAM, roleOf } from "@/data/team";
 import type { RoleId } from "@/domain/team";
-import { personName, roleLabel, type SyncRecord } from "./model";
+import type { ChangeRecord, SyncRecord } from "@/domain/sync";
+import { personName, roleLabel } from "./model";
 import { RoleArrows } from "./RoleArrows";
 
 /** Step 2: each person names one dependency on another role; conflicts are flagged. */
-export function ConnectStep({ record, change }: { record: SyncRecord; change: (change: (r: SyncRecord) => SyncRecord) => void }) {
+export function ConnectStep({ record, change }: { record: SyncRecord; change: ChangeRecord }) {
   return (
     <div className="grid gap-4 md:grid-cols-2">
       <RoleArrows dependencies={record.dependencies} conflicts={record.conflicts} />
@@ -52,9 +53,13 @@ export function ConnectStep({ record, change }: { record: SyncRecord; change: (c
   );
 }
 
-function AddDependency({ record, change }: { record: SyncRecord; change: (change: (r: SyncRecord) => SyncRecord) => void }) {
+function AddDependency({ record, change }: { record: SyncRecord; change: ChangeRecord }) {
   const [from, setFrom] = useState(TEAM.participants[0].id);
-  const [to, setTo] = useState<RoleId>(TEAM.roles[1].id);
+  const [pickedTo, setTo] = useState<RoleId | null>(null);
+  const fromRole = roleOf(from)?.id;
+  const otherRoles = TEAM.roles.filter((r) => r.id !== fromRole);
+  // A person never depends on their own role, so a stale pick falls back to the first other role.
+  const to = otherRoles.some((r) => r.id === pickedTo) ? (pickedTo as RoleId) : otherRoles[0].id;
   const [need, setNeed] = useState("");
   const dictation = useDictation((text) => setNeed((current) => `${current} ${text}`.trim()));
   const add = () => {
@@ -63,7 +68,6 @@ function AddDependency({ record, change }: { record: SyncRecord; change: (change
     change((r) => ({ ...r, dependencies: [...r.dependencies, { id, fromParticipantId: from, toRoleId: to, need: need.trim() }] }));
     setNeed("");
   };
-  const fromRole = roleOf(from)?.id;
   return (
     <div className="space-y-2 rounded-lg border border-stone-200 p-3">
       <p className="font-medium">Add a dependency</p>
@@ -77,13 +81,11 @@ function AddDependency({ record, change }: { record: SyncRecord; change: (change
         </select>
         <span>needs from</span>
         <select className="rounded-md border border-stone-300 px-2 py-1" value={to} onChange={(e) => setTo(e.target.value as RoleId)} aria-label="Which role delivers">
-          {TEAM.roles
-            .filter((r) => r.id !== fromRole)
-            .map((r) => (
-              <option key={r.id} value={r.id}>
-                {r.label}
-              </option>
-            ))}
+          {otherRoles.map((r) => (
+            <option key={r.id} value={r.id}>
+              {r.label}
+            </option>
+          ))}
         </select>
       </div>
       <input
@@ -95,7 +97,7 @@ function AddDependency({ record, change }: { record: SyncRecord; change: (change
         aria-label="What is needed"
       />
       <div className="flex flex-wrap items-center gap-2">
-        <Button variant="secondary" disabled={!need.trim() || from === undefined || fromRole === to} onClick={add}>
+        <Button variant="secondary" disabled={!need.trim()} onClick={add}>
           Add
         </Button>
         <DictationButton dictation={dictation} />

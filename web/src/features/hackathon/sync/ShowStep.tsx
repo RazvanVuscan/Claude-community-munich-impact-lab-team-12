@@ -2,7 +2,8 @@
 
 import { Button } from "@/components/ui";
 import { roleOf } from "@/data/team";
-import { SECONDS_PER_PERSON, clock, personName, secondsLeft, type SyncRecord } from "./model";
+import type { ChangeRecord, SyncRecord } from "@/domain/sync";
+import { SECONDS_PER_PERSON, clock, personName, secondsLeft } from "./model";
 
 /** Step 1: each person shows their result for 45 seconds. */
 export function ShowStep({
@@ -11,7 +12,7 @@ export function ShowStep({
   now,
 }: {
   record: SyncRecord;
-  change: (change: (r: SyncRecord) => SyncRecord) => void;
+  change: ChangeRecord;
   now: number | null;
 }) {
   const spotlight = (index: number) =>
@@ -51,7 +52,7 @@ export function ShowStep({
                 </div>
               </dl>
             ) : null}
-            {active && shown.seeded ? <p className="mt-2 text-xs text-stone-500">Demo data: no run was logged for this task yet.</p> : null}
+            {active && shown.seeded ? <p className="mt-2 text-xs text-stone-500">Demo data: no result was handed in for this task yet.</p> : null}
           </button>
         );
       })}

@@ -1,6 +1,6 @@
 import { TEAM, roleOf } from "@/data/team";
 import type { RoleId } from "@/domain/team";
-import type { Conflict, Dependency } from "./model";
+import type { Conflict, Dependency } from "@/domain/sync";
 
 const SIZE = 360;
 const CENTER = SIZE / 2;

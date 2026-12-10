@@ -1,12 +1,14 @@
 "use client";
 
-import { Button } from "@/components/ui";
-import { generateNextTasks, nextCycleOf, roleLabel, type SyncRecord } from "./model";
+import type { ChangeRecord, SyncRecord } from "@/domain/sync";
+import { nextCycleOf, roleLabel } from "./model";
 import { FacilitatorButton } from "./FacilitatorButton";
 
 /**
  * Step 4: open dependencies, rework, dropped results, conflicts and the next
- * cycle's slice become one task per role, each with a done definition.
+ * cycle's slice become one task per role, each with a done definition. The
+ * tasks follow every later change to the sync, and a change that alters them
+ * takes back the facilitator's confirmation.
  */
 export function NextStep({
   record,
@@ -14,11 +16,10 @@ export function NextStep({
   isFacilitator,
 }: {
   record: SyncRecord;
-  change: (change: (r: SyncRecord) => SyncRecord) => void;
+  change: ChangeRecord;
   isFacilitator: boolean;
 }) {
   const next = nextCycleOf(record.cycleId);
-  const regenerate = () => change((r) => ({ ...r, nextTasks: generateNextTasks(r), confirmedAt: null }));
   return (
     <div className="space-y-4">
       <p className="text-sm text-stone-600">
@@ -41,9 +42,6 @@ export function NextStep({
         ))}
       </ul>
       <div className="flex flex-wrap items-center gap-3">
-        <Button variant="secondary" onClick={regenerate}>
-          Regenerate from the latest decisions
-        </Button>
         {record.confirmedAt ? (
           <span className="text-sm text-teal-700">Confirmed by the facilitator.</span>
         ) : (

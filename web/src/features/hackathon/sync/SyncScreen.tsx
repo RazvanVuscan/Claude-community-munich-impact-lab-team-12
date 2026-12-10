@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Button, Card, PageHeader } from "@/components/ui";
 import { DAY_CYCLES, dayCycleById } from "../day-structure";
+import type { ChangeRecord, SyncRecord, SyncState } from "@/domain/sync";
 import { updateState, useSlice, useViewer } from "@/state/store";
 import { applySyncEvidence } from "./evidence";
 import { FacilitatorButton } from "./FacilitatorButton";
@@ -15,12 +16,11 @@ import {
   clock,
   cycleIndexOf,
   cycleTitle,
-  generateNextTasks,
   newRecord,
   nextCycleOf,
   secondsLeft,
   syncKindOf,
-  type SyncRecord,
+  withCurrentNextTasks,
 } from "./model";
 import { ConnectStep } from "./ConnectStep";
 import { DecideStep, DecisionLog } from "./DecideStep";
@@ -53,24 +53,31 @@ export function SyncScreen() {
   const { viewer } = useViewer();
   const [hackathon] = useSlice("hackathon");
   const [sync, updateSync] = useSlice("sync");
-  const [cycleId, setCycleId] = useState(hackathon.currentCycleId);
-  const cycle = dayCycleById(cycleId) ?? DAY_CYCLES[0];
+  // Only a cycle the viewer picks is kept here; until then the sync follows
+  // the team's current cycle, which arrives after hydration from saved state.
+  const [pickedCycleId, setCycleId] = useState<string | null>(null);
+  const cycle = dayCycleById(pickedCycleId ?? hackathon.currentCycleId) ?? DAY_CYCLES[0];
   const cycleNumber = cycleIndexOf(cycle.id) + 1;
   const kind = syncKindOf(cycle);
   const record = sync.records[cycle.id];
   const isFacilitator = viewer.kind === "facilitator";
   const now = useNow();
 
-  const changeRecord = (change: (r: SyncRecord) => SyncRecord) =>
+  // A closed sync is the record of what was decided, so nothing changes it any more.
+  const changeSync = (change: (slice: SyncState) => SyncState) =>
     updateSync((slice) => {
       const current = slice.records[cycle.id];
-      return current ? { ...slice, records: { ...slice.records, [cycle.id]: change(current) } } : slice;
+      if (!current || current.closedAt) return slice;
+      const changed = change(slice);
+      const record = changed.records[cycle.id];
+      return record ? { ...changed, records: { ...changed.records, [cycle.id]: withCurrentNextTasks(record) } } : changed;
     });
+  const changeRecord: ChangeRecord = (change) =>
+    changeSync((slice) => ({ ...slice, records: { ...slice.records, [cycle.id]: change(slice.records[cycle.id]) } }));
 
   const start = () => {
-    const at = new Date().toISOString();
-    const fresh = { ...newRecord(hackathon, cycle), startedAt: at, stepStartedAt: at, spotlightStartedAt: at };
-    updateSync((slice) => ({ ...slice, records: { ...slice.records, [cycle.id]: fresh } }));
+    const fresh = newRecord(hackathon, cycle, new Date().toISOString());
+    updateSync((slice) => (slice.records[cycle.id] ? slice : { ...slice, records: { ...slice.records, [cycle.id]: fresh } }));
   };
 
   return (
@@ -78,7 +85,7 @@ export function SyncScreen() {
       <PageHeader
         title={`${SYNC_KIND_LABEL[kind]} after cycle ${cycleNumber}`}
         intro={`Cycle ${cycleNumber}, ${cycleTitle(cycle)}. ${KIND_INTRO[kind]}`}
-        aside={record ? <Countdown record={record} now={now} /> : null}
+        aside={record && !record.closedAt ? <Countdown record={record} now={now} /> : null}
       />
       <div className="mb-6 flex flex-wrap items-center gap-2">
         <Link href="/hackathon" className="mr-2 text-sm text-indigo-700 hover:underline">
@@ -92,7 +99,17 @@ export function SyncScreen() {
         ))}
       </div>
       {record ? (
-        <RunningSync record={record} change={changeRecord} isFacilitator={isFacilitator} now={now} cycleNumber={cycleNumber} />
+        <RunningSync
+          key={cycle.id}
+          record={record}
+          change={changeRecord}
+          changeSync={changeSync}
+          isFacilitator={isFacilitator}
+          viewerId={viewer.kind === "participant" ? viewer.participantId : null}
+          teamCycleIndex={cycleIndexOf(hackathon.currentCycleId)}
+          now={now}
+          cycleNumber={cycleNumber}
+        />
       ) : (
         <Card title="Not started">
           <p className="text-sm text-stone-600">
@@ -113,13 +130,20 @@ export function SyncScreen() {
 function RunningSync({
   record,
   change,
+  changeSync,
   isFacilitator,
+  viewerId,
+  teamCycleIndex,
   now,
   cycleNumber,
 }: {
   record: SyncRecord;
-  change: (change: (r: SyncRecord) => SyncRecord) => void;
+  change: ChangeRecord;
+  changeSync: (change: (slice: SyncState) => SyncState) => void;
   isFacilitator: boolean;
+  viewerId: string | null;
+  /** Where the team is today; a sync run for an earlier cycle never moves it back. */
+  teamCycleIndex: number;
   now: number | null;
   cycleNumber: number;
 }) {
@@ -129,22 +153,25 @@ function RunningSync({
   const step = SYNC_STEPS[stepIndex];
   const last = record.stepIndex === SYNC_STEPS.length - 1;
   const next = nextCycleOf(record.cycleId);
+  const movesTeam = next !== null && cycleIndexOf(next.id) > teamCycleIndex;
+  const closed = record.closedAt !== null;
 
   const advance = () => {
-    const at = new Date().toISOString();
     setViewed(null);
-    change((r) => {
-      const stepIndexNext = Math.min(r.stepIndex + 1, SYNC_STEPS.length - 1);
-      const nextTasks = SYNC_STEPS[stepIndexNext].id === "next" ? generateNextTasks(r) : r.nextTasks;
-      return { ...r, stepIndex: stepIndexNext, stepStartedAt: at, nextTasks };
-    });
+    change((r) => ({ ...r, stepIndex: Math.min(r.stepIndex + 1, SYNC_STEPS.length - 1), stepStartedAt: new Date().toISOString() }));
   };
 
-  const startNextCycle = () => {
+  // Closes the sync once: its evidence goes to the skill map a single time,
+  // and the team only ever moves forward to the next cycle.
+  const closeAndContinue = () => {
     const at = new Date().toISOString();
     updateState((state) => {
-      const withEvidence = applySyncEvidence(state, record, cycleNumber, at);
-      return next ? { ...withEvidence, hackathon: { ...withEvidence.hackathon, currentCycleId: next.id } } : withEvidence;
+      const current = state.sync.records[record.cycleId];
+      if (!current || current.closedAt || !current.confirmedAt) return state;
+      const withEvidence = applySyncEvidence(state, current, cycleNumber, at);
+      const sync = { ...state.sync, records: { ...state.sync.records, [record.cycleId]: { ...current, closedAt: at } } };
+      const hackathon = movesTeam && next ? { ...state.hackathon, currentCycleId: next.id } : state.hackathon;
+      return { ...withEvidence, sync, hackathon };
     });
     router.push("/hackathon");
   };
@@ -155,20 +182,23 @@ function RunningSync({
         <Stepper record={record} viewing={stepIndex} onView={(i) => setViewed(i === record.stepIndex ? null : i)} />
         <Card title={`Step ${stepIndex + 1}: ${step.label}, ${step.minutes} min`}>
           <p className="mb-4 text-sm text-stone-600">{step.hint}</p>
-          {step.id === "show" ? <ShowStep record={record} change={change} now={now} /> : null}
-          {step.id === "connect" ? <ConnectStep record={record} change={change} /> : null}
-          {step.id === "decide" ? <DecideStep record={record} change={change} /> : null}
-          {step.id === "next" ? <NextStep record={record} change={change} isFacilitator={isFacilitator} /> : null}
+          {closed ? <p className="mb-4 text-sm text-teal-700">This sync is closed and kept as the record of what the team decided.</p> : null}
+          <fieldset disabled={closed} className="min-w-0">
+            {step.id === "show" ? <ShowStep record={record} change={change} now={now} /> : null}
+            {step.id === "connect" ? <ConnectStep record={record} change={change} /> : null}
+            {step.id === "decide" ? <DecideStep record={record} changeSync={changeSync} viewerId={viewerId} /> : null}
+            {step.id === "next" ? <NextStep record={record} change={change} isFacilitator={isFacilitator} /> : null}
+          </fieldset>
         </Card>
         <div className="flex flex-wrap items-center gap-3">
-          {!last ? (
+          {!last && !closed ? (
             <FacilitatorButton isFacilitator={isFacilitator} onClick={advance}>
               Next step: {SYNC_STEPS[record.stepIndex + 1].label}
             </FacilitatorButton>
           ) : null}
-          {last && record.confirmedAt ? (
-            <FacilitatorButton isFacilitator={isFacilitator} onClick={startNextCycle}>
-              {next ? `Start cycle ${next.number}: ${cycleTitle(next)}` : "Start the final demo"}
+          {last && record.confirmedAt && !closed ? (
+            <FacilitatorButton isFacilitator={isFacilitator} onClick={closeAndContinue}>
+              {!next ? "Start the final demo" : movesTeam ? `Start cycle ${next.number}: ${cycleTitle(next)}` : "Close this sync"}
             </FacilitatorButton>
           ) : null}
         </div>

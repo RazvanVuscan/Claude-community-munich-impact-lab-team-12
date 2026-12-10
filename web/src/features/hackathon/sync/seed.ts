@@ -1,7 +1,7 @@
 import type { RoleTask } from "@/domain/hackathon";
 import type { RoleId } from "@/domain/team";
 import { TEAM } from "@/data/team";
-import type { Conflict, Dependency } from "./model";
+import type { Conflict, Dependency } from "@/domain/sync";
 
 /**
  * Seeded content for the sync, so it runs in demo mode without logged work
@@ -57,7 +57,7 @@ export function seededConnect(cycleId: string): { dependencies: Dependency[]; co
   return { dependencies, conflicts: [{ id: `${cycleId}-conflict-1`, ...CONFLICT }] };
 }
 
-/** What Claude drafts when an accepted result is merged into the shared build. */
+/** Claude's merge draft for an accepted result; the seeded stand-in until the live call in docs/todo.md. */
 export function mergeDraft(output: string, authorName: string, roleLabel: string): string {
   return `Add "${output}" by ${authorName} (${roleLabel}) to the shared build. Keep the original wording, link it to the items it depends on, and mark the assumptions it rests on as checked.`;
 }

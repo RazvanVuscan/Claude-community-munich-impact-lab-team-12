@@ -66,6 +66,14 @@ _Avoid_: module, lesson
 The work one role does with Claude in one cycle, ending in a result the participant hands in to the team.
 _Avoid_: assignment, ticket
 
+**Sync**:
+The ten-minute session after a cycle in which the team shows its results, names what each role needs from another, decides what enters the shared build and agrees one task per role for the next cycle. After cycles 1 to 3 it is a short review, after cycle 6 the demo dry run.
+_Avoid_: stand-up, retro, meeting
+
+**Shared build**:
+The team's one combined project result. A result enters it only when the team accepted it in a sync and its approver approved the merge.
+_Avoid_: main branch, integration, master copy
+
 **Handover artifacts**:
 What a participant takes from the hackathon: what they built in the project and their skill map.
 _Avoid_: deliverables, certificate

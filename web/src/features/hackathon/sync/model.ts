@@ -1,16 +1,16 @@
-import type { HackathonState } from "@/domain/hackathon";
+import type { HackathonState, TaskRun } from "@/domain/hackathon";
 import { runOf } from "@/domain/hackathon";
+import type { NextTask, ShownResult, SyncKind, SyncRecord, Verdict } from "@/domain/sync";
 import type { ParticipantId, RoleId } from "@/domain/team";
-import { ACTIVE_TEMPLATE_ID, TEMPLATES, templateById } from "@/features/templates/catalogue";
+import { TEAM, participantById, roleById } from "@/data/team";
 import { DAY_CYCLES, PROJECT_STEP_LABELS, type DayCycle } from "../day-structure";
-import { dayTask } from "../day-tasks";
-import { TEAM, roleById } from "@/data/team";
+import { ACTIVE_TEMPLATE, dayTask } from "../day-tasks";
 import { seededConnect, seededShow } from "./seed";
 
 /**
- * The integration session that runs between two hackathon cycles. It has four
- * timed steps: everyone shows their result, names what they need from another
- * role, the team decides what enters the shared build, and the platform turns
+ * What the sync between two cycles shows and generates for this team and day:
+ * everyone shows their result, names what they need from another role, the
+ * team decides what enters the shared build, and the platform turns
  * everything still open into one task per role for the next cycle.
  */
 export const SYNC_STEPS = [
@@ -20,27 +20,19 @@ export const SYNC_STEPS = [
   { id: "next", label: "Next", minutes: 2, hint: "Open dependencies, rework and the next slice become one task per role." },
 ] as const;
 
-export type SyncStepId = (typeof SYNC_STEPS)[number]["id"];
 export const SYNC_MINUTES = SYNC_STEPS.reduce((sum, step) => sum + step.minutes, 0);
 export const SECONDS_PER_PERSON = 45;
+const NEXT_STEP_INDEX = SYNC_STEPS.findIndex((step) => step.id === "next");
 
-/**
- * Phase 1 (cycles 1 to 3, whole team together) gets a short review, phase 2
- * (cycles 4 and 5, fan-out) the full sync, and after cycle 6 the sync becomes
- * the demo dry run.
- */
-export type SyncKind = "review" | "full" | "dry-run";
+const KIND_OF_CLOSE: Record<DayCycle["closeLabel"], SyncKind> = {
+  Review: "review",
+  Sync: "full",
+  "Dry run": "dry-run",
+};
 
+/** The sync's kind follows the cycle's closing block in the day structure. */
 export function syncKindOf(cycle: DayCycle): SyncKind {
-  if (cycle.closeLabel === "Dry run") return "dry-run";
-  return cycle.sync ? "full" : "review";
-}
-
-/** The template the team plays; its slices fill every cycle's role tasks. */
-export const ACTIVE_TEMPLATE = templateById(ACTIVE_TEMPLATE_ID) ?? TEMPLATES[0];
-
-export function cycleTitle(cycle: DayCycle): string {
-  return `${PROJECT_STEP_LABELS[cycle.step]}: ${cycle.unit.title}`;
+  return KIND_OF_CLOSE[cycle.closeLabel];
 }
 
 export const SYNC_KIND_LABEL: Record<SyncKind, string> = {
@@ -49,91 +41,14 @@ export const SYNC_KIND_LABEL: Record<SyncKind, string> = {
   "dry-run": "Demo dry run",
 };
 
-/** One person's result as shown in step 1. */
-export interface ShownResult {
-  participantId: ParticipantId;
-  taskId: string;
-  output: string;
-  claudeDid: string;
-  selfDid: string;
-  /** True when the platform filled it from seed data because no run was logged. */
-  seeded: boolean;
-}
-
-/** "I need X from Y", named in step 2. */
-export interface Dependency {
-  id: string;
-  fromParticipantId: ParticipantId;
-  toRoleId: RoleId;
-  need: string;
-}
-
-/** Two parts of the build that contradict each other. */
-export interface Conflict {
-  id: string;
-  roleIds: [RoleId, RoleId];
-  text: string;
-}
-
-export type Verdict = "accepted" | "rework" | "dropped";
-
 export const VERDICT_LABEL: Record<Verdict, string> = {
   accepted: "In the shared build",
   rework: "Needs rework",
   dropped: "Dropped",
 };
 
-/** The team's decision on one shown result, logged with who made it. */
-export interface Decision {
-  participantId: ParticipantId;
-  verdict: Verdict;
-  /** Required for an accepted result: the person who approves the merge. */
-  approverId: ParticipantId | null;
-  /** Set once the approver has approved Claude's merge draft. */
-  mergedAt: string | null;
-  decidedAt: string;
-}
-
-/** One entry of the shared build: an accepted, approved result. */
-export interface BuildEntry {
-  cycleId: string;
-  participantId: ParticipantId;
-  text: string;
-  approverId: ParticipantId;
-  mergedAt: string;
-}
-
-export interface NextTask {
-  roleId: RoleId;
-  items: string[];
-  done: string;
-}
-
-export interface SyncRecord {
-  cycleId: string;
-  kind: SyncKind;
-  stepIndex: number;
-  startedAt: string | null;
-  stepStartedAt: string | null;
-  /** Who presents in step 1, as an index into `shown`. */
-  spotlight: number;
-  spotlightStartedAt: string | null;
-  shown: ShownResult[];
-  dependencies: Dependency[];
-  conflicts: Conflict[];
-  decisions: Record<ParticipantId, Decision>;
-  nextTasks: NextTask[];
-  confirmedAt: string | null;
-}
-
-/** Saved syncs per cycle and the team's shared build across all cycles. */
-export interface SyncState {
-  records: Record<string, SyncRecord>;
-  sharedBuild: BuildEntry[];
-}
-
-export function seedSync(): SyncState {
-  return { records: {}, sharedBuild: [] };
+export function cycleTitle(cycle: DayCycle): string {
+  return `${PROJECT_STEP_LABELS[cycle.step]}: ${cycle.unit.title}`;
 }
 
 export function cycleIndexOf(cycleId: string): number {
@@ -144,8 +59,17 @@ export function nextCycleOf(cycleId: string): DayCycle | null {
   return DAY_CYCLES[cycleIndexOf(cycleId) + 1] ?? null;
 }
 
-function lastTurn(run: { messages: { role: string; content: string }[] }, role: "user" | "assistant", skip = 0) {
-  return run.messages.filter((m) => m.role === role)[skip]?.content ?? null;
+export function personName(id: ParticipantId): string {
+  return participantById(id)?.name ?? "Unknown";
+}
+
+export function roleLabel(id: RoleId): string {
+  return roleById(id)?.label ?? id;
+}
+
+/** The `index`-th turn of one side of a run's chat, counting from the start. */
+function nthTurn(run: TaskRun, role: "user" | "assistant", index: number): string | null {
+  return run.messages.filter((m) => m.role === role)[index]?.content ?? null;
 }
 
 function firstSentence(text: string): string {
@@ -154,55 +78,70 @@ function firstSentence(text: string): string {
 }
 
 /**
- * Step 1 content from the cycle's logged Claude interactions. Where a person
- * has no logged run, as in the demo's start preset, seeded lines stand in.
+ * Step 1 content from the cycle's logged runs. A handed-in result is always
+ * shown as logged; the participant's second message, when there is one, is
+ * their correction of Claude's draft, otherwise their prompt is what they did
+ * themselves. Without a handed-in result, as in the start preset, seeded lines
+ * stand in.
  */
 export function shownResults(hackathon: HackathonState, cycle: DayCycle): ShownResult[] {
-  return TEAM.participants.flatMap((participant): ShownResult[] => {
+  return TEAM.participants.map((participant): ShownResult => {
     const task = dayTask(ACTIVE_TEMPLATE, cycle, participant.roleId);
     const run = runOf(hackathon, task.id, participant.id);
-    const claudeTurn = lastTurn(run, "assistant");
-    const ownTurn = lastTurn(run, "user", 1);
-    if (run.output && claudeTurn && ownTurn) {
-      return [{ participantId: participant.id, taskId: task.id, output: run.output, claudeDid: firstSentence(claudeTurn), selfDid: firstSentence(ownTurn), seeded: false }];
+    if (!run.output) {
+      return { participantId: participant.id, taskId: task.id, ...seededShow(participant.roleId, task), correctedClaude: false, seeded: true };
     }
-    const seed = seededShow(participant.roleId, task);
-    return [{ participantId: participant.id, taskId: task.id, ...seed, seeded: true }];
+    const claudeTurn = nthTurn(run, "assistant", 0);
+    const correction = nthTurn(run, "user", 1);
+    const prompt = nthTurn(run, "user", 0);
+    return {
+      participantId: participant.id,
+      taskId: task.id,
+      output: run.output,
+      claudeDid: claudeTurn ? firstSentence(claudeTurn) : "No reply from Claude was logged for this task.",
+      selfDid: firstSentence(correction ?? prompt ?? "Handed in the result."),
+      correctedClaude: correction !== null,
+      seeded: false,
+    };
   });
 }
 
-export function newRecord(hackathon: HackathonState, cycle: DayCycle): SyncRecord {
+export function newRecord(hackathon: HackathonState, cycle: DayCycle, at: string): SyncRecord {
   const { dependencies, conflicts } = seededConnect(cycle.id);
   return {
     cycleId: cycle.id,
     kind: syncKindOf(cycle),
     stepIndex: 0,
-    startedAt: null,
-    stepStartedAt: null,
+    startedAt: at,
+    stepStartedAt: at,
     spotlight: 0,
-    spotlightStartedAt: null,
+    spotlightStartedAt: at,
     shown: shownResults(hackathon, cycle),
     dependencies,
     conflicts,
     decisions: {},
+    log: [],
     nextTasks: [],
     confirmedAt: null,
+    closedAt: null,
   };
 }
 
-export function personName(id: ParticipantId): string {
-  return TEAM.participants.find((p) => p.id === id)?.name ?? "Unknown";
-}
-
-export function roleLabel(id: RoleId): string {
-  return roleById(id)?.label ?? id;
+function openResultItem(record: SyncRecord, participantId: ParticipantId, output: string): string | null {
+  const decision = record.decisions[participantId];
+  if (!decision) return `Undecided, bring it to the next sync: ${output}`;
+  if (decision.verdict === "rework") return `Rework: ${output}`;
+  if (decision.verdict === "dropped") return `Dropped, keep out of the build and note why in your handover: ${output}`;
+  if (!decision.approverId) return `Accepted without an approver, name one and get the merge approved: ${output}`;
+  if (!decision.mergedAt) return `Accepted, merge still waits for ${personName(decision.approverId)}'s approval: ${output}`;
+  return null;
 }
 
 /**
  * Step 4: everything still open becomes one task per role. Open
- * dependencies go to the role that has to deliver, rework and dropped
- * results stay with their author, conflicts go to both roles, and the next
- * cycle's slice comes last. Nothing that was not accepted disappears.
+ * dependencies go to the role that has to deliver, results not yet in the
+ * shared build stay with their author, conflicts go to both roles, and the
+ * next cycle's slice comes last. Nothing that is not in the build disappears.
  */
 export function generateNextTasks(record: SyncRecord): NextTask[] {
   const next = nextCycleOf(record.cycleId);
@@ -212,12 +151,9 @@ export function generateNextTasks(record: SyncRecord): NextTask[] {
       items.push(`Deliver to ${personName(dep.fromParticipantId)}: ${dep.need}`);
     }
     for (const shown of record.shown) {
-      const owner = TEAM.participants.find((p) => p.id === shown.participantId);
-      if (owner?.roleId !== role.id) continue;
-      const verdict = record.decisions[shown.participantId]?.verdict;
-      if (verdict === "rework") items.push(`Rework: ${shown.output}`);
-      if (verdict === "dropped") items.push(`Dropped, keep out of the build and note why in your handover: ${shown.output}`);
-      if (!verdict) items.push(`Undecided, bring it to the next sync: ${shown.output}`);
+      if (participantById(shown.participantId)?.roleId !== role.id) continue;
+      const item = openResultItem(record, shown.participantId, shown.output);
+      if (item) items.push(item);
     }
     for (const conflict of record.conflicts.filter((c) => c.roleIds.includes(role.id))) {
       const other = conflict.roleIds.find((r) => r !== role.id) ?? role.id;
@@ -231,6 +167,18 @@ export function generateNextTasks(record: SyncRecord): NextTask[] {
       : "Every item above is closed or explicitly handed to a named person.";
     return { roleId: role.id, items, done };
   });
+}
+
+/**
+ * Keeps step 4's tasks in line with the record. Once the sync has reached
+ * Next, every change regenerates them; if they change, the facilitator's
+ * confirmation no longer covers them and is cleared.
+ */
+export function withCurrentNextTasks(record: SyncRecord): SyncRecord {
+  if (record.stepIndex < NEXT_STEP_INDEX) return record;
+  const nextTasks = generateNextTasks(record);
+  if (JSON.stringify(nextTasks) === JSON.stringify(record.nextTasks)) return record;
+  return { ...record, nextTasks, confirmedAt: null };
 }
 
 /** Seconds left of a span that started at `startedAt` and lasts `seconds`. */
