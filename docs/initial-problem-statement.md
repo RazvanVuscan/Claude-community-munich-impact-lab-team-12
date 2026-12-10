@@ -6,7 +6,7 @@ This hurts providers as much as their customers. By provider we mean the company
 
 ## Our Answer
 
-We build a web platform that raises usage and adoption of AI in a team that already has it. It does so in two connected parts: a hackathon as the steep start, and a three-month learning path that carries what the team learned into its real work.
+We build a web platform that raises usage and adoption of AI in a team that already has it. It does so in two connected parts: a hackathon as the steep start, and a learning path that carries what the team learned into its real work. The provider sets the length of the learning path, and three months is the default.
 
 Both parts teach the same thing, an AI-native way of working. In this pattern people set the goals and review the results, Claude produces the drafts, and the team works in loops of hours instead of sprints of weeks.
 
@@ -22,7 +22,7 @@ Claude is the only AI and is built directly into the platform. Participants sign
 
 At the end of the hackathon, every participant receives handover artifacts, meaning what they built in the project and their skill map, together with a tailored learning path of on-the-job practice tasks. Since the account stays the same, the learning path and its to-dos appear in the participant's day-to-day tools wherever Claude is already integrated there. Where it is not, participants follow the learning path in our platform instead.
 
-The practice tasks follow the AI-native pattern from the hackathon, but they are tied to what the team is working on right now. To make that possible, the platform asks the team for the current challenges in its sprint and builds the tasks around them. Each participant gets feedback on their practice, which makes the three months on-the-job training with feedback and not a monitoring period.
+The practice tasks follow the AI-native pattern from the hackathon, but they are tied to what the team is working on right now. To make that possible, the platform asks the team for the current challenges in its sprint and builds the tasks around them. Each participant gets feedback on their practice, which makes the learning path on-the-job training with feedback and not a monitoring period.
 
 ## How We Measure Skill
 
@@ -40,7 +40,7 @@ What the provider gets is rising usage and adoption in the customer's team, show
 
 ## How We Know It Worked
 
-On the day of the hackathon, success shows up in the team's demo of its project and in feedback surveys and quizzes. Over the following three months it shows up in the growth of the team's skill map, in completed practice tasks tied to real sprint work, and in the team's usage of Claude in its day-to-day tools.
+On the day of the hackathon, success shows up in the team's demo of its project and in feedback surveys and quizzes. Over the learning path it shows up in the growth of the team's skill map, in completed practice tasks tied to real sprint work, and in the team's usage of Claude in its day-to-day tools.
 
 ## Scope for the Impact Lab
 
