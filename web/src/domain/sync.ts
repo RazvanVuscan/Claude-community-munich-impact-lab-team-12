@@ -1,7 +1,7 @@
 import type { ParticipantId, RoleId } from "./team";
 
 /**
- * The sync: the ten-minute integration session between two hackathon cycles,
+ * The sync: the ten-minute session between two hackathon cycles,
  * and the shared build it fills. Types and the pure changes to the sync slice,
  * with their guards. Changes that reach into other slices, such as closing a
  * sync, are in `domain/team-work/`; what the sync shows and generates lives in

@@ -54,7 +54,7 @@ export function HackathonScreen() {
           </div>
           <div className="space-y-6 lg:col-span-2">
             <SliceCard cycle={cycle} participant={participant} />
-            {participant ? <MyTask participant={participant} task={HACKATHON_PLAN.roleTask(cycle, participant.roleId)} cycle={cycle} /> : null}
+            {participant ? <MyTask key={`${cycle.id}-${participant.id}`} participant={participant} task={HACKATHON_PLAN.roleTask(cycle, participant.roleId)} cycle={cycle} /> : null}
           </div>
         </div>
         <TeamRoute cycle={cycle} viewer={participant} />
@@ -69,12 +69,11 @@ export function HackathonScreen() {
 }
 
 function LearningUnitCard({ cycle, participant }: { cycle: DayCycle; participant: Participant | null }) {
-  // Cycle 4 teaches each role its own unit; the facilitator sees all of them.
-  const units =
-    cycle.number === 4
-      ? participant
-        ? [ROLE_UNITS[SLICE_ROLE_OF[participant.roleId]]]
-        : SLICE_ROLES.map((role) => ({ ...ROLE_UNITS[role.id], title: `${role.label}: ${ROLE_UNITS[role.id].title}` }))
+  // The plan knows which unit a role gets; in the build cycle the facilitator sees every role's unit.
+  const units = participant
+    ? [HACKATHON_PLAN.learningUnit(cycle, participant.roleId)]
+    : cycle.step === "build"
+      ? SLICE_ROLES.map((role) => ({ ...ROLE_UNITS[role.id], title: `${role.label}: ${ROLE_UNITS[role.id].title}` }))
       : [cycle.unit];
   return (
     <Card floating title={`Cycle ${cycle.number} · Learning unit · ${cycle.learn} min`}>
