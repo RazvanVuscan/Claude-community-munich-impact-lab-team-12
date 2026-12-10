@@ -1,18 +1,14 @@
 /**
- * How the seeded skill maps come about: the entry levels from the interview,
- * evidence from the role tasks handed in during the hackathon, and evidence
- * from finished practice tasks. In the demo data, each piece of evidence from
- * work shows its field one level above where it stood, except for the
- * level corrections listed below.
+ * The seeded facts behind the skill maps that no live change can produce yet:
+ * what each participant said per field in the entry interview, and the level
+ * a handed-in role task showed where it differs from the levelling rule. The
+ * replay in `seed-replay.ts` feeds both into the same team-work changes a live
+ * demo makes, so every other level comes about the way it would live.
  */
-import { EMPTY_PARTICIPANT_MAPS, type Evidence, type FieldId, type ParticipantMaps, type SkillLevel, type SkillMap } from "@/domain/skill-map";
-import { withFinishedPractice, withHandedInTask } from "@/domain/skill-map-evidence";
-import { allTasks } from "@/domain/hackathon";
-import type { PracticeTask } from "@/domain/learning-path";
-import type { Participant, ParticipantId } from "@/domain/team";
+import type { Evidence, FieldId, SkillLevel, SkillMap } from "@/domain/skill-map";
+import type { ParticipantId } from "@/domain/team";
 import { FIELDS } from "./fields";
 import { DEMO_DATES } from "./demo-clock";
-import { HACKATHON } from "./hackathon";
 
 type EntrySeed = [level: SkillLevel, note: string];
 
@@ -95,19 +91,32 @@ const ENTRY: Record<ParticipantId, Record<FieldId, EntrySeed>> = {
 };
 
 /**
+ * A seeded level correction: the level a handed-in role task showed on one
+ * field, lower than what the participant described in the entry interview.
+ */
+export interface SeededCorrection {
+  participantId: ParticipantId;
+  taskId: string;
+  fieldId: FieldId;
+  to: SkillLevel;
+}
+
+/**
  * Level corrections in the demo data: where a handed-in task showed less than
  * the participant described in the entry interview. Mara described a recent
  * example of refining a draft through feedback, which put the field at
  * "solid", but she handed in her cycle 2 backlog after a single round of
- * feedback, so the work points to "tried". This is the question the demo asks
- * her on the skill map.
+ * feedback, so the work points to "tried". The replay hands the task in with
+ * this level, so the correction arises from the hand-in as a live one would;
+ * it is the question the demo asks her on the skill map.
  */
-const SEEDED_CORRECTIONS: Array<{ participantId: ParticipantId; taskId: string; fieldId: FieldId; to: SkillLevel }> = [
+export const SEEDED_CORRECTIONS: SeededCorrection[] = [
   { participantId: "p-mara", taskId: "cycle-2-product-owner", fieldId: "iterate", to: "tried" },
 ];
 
-function evidence(source: Evidence["source"], text: string): Evidence {
-  return { source, text, at: DEMO_DATES[source] };
+/** The level one participant's hand-in of one task showed per field, where a seeded correction sets it. */
+export function seededShownLevel(participantId: ParticipantId, taskId: string): (fieldId: FieldId) => SkillLevel | undefined {
+  return (fieldId) => SEEDED_CORRECTIONS.find((c) => c.participantId === participantId && c.taskId === taskId && c.fieldId === fieldId)?.to;
 }
 
 /**
@@ -121,28 +130,8 @@ export function entryMap(participantId: ParticipantId): SkillMap {
     const seed = ENTRY[participantId][field.id];
     if (!seed) throw new Error(`No entry interview seed for ${participantId}, field ${field.id}`);
     const [level, note] = seed;
-    map[field.id] = { level, basis: "interview", evidence: [evidence("interview", note)] };
+    const evidence: Evidence = { source: "interview", text: note, at: DEMO_DATES.interview };
+    map[field.id] = { level, basis: "interview", evidence: [evidence] };
   }
   return map;
-}
-
-/**
- * The maps at the end of the hackathon. Every role task the participant handed
- * in adds evidence to exactly the fields that task targets, at one level above
- * where the field stood, except for the seeded level corrections.
- */
-export function seededMapsAfterHackathon(participant: Participant): ParticipantMaps {
-  const entry = entryMap(participant.id);
-  let maps: ParticipantMaps = { ...EMPTY_PARTICIPANT_MAPS, entry, current: entry };
-  for (const task of allTasks(HACKATHON).filter((t) => t.roleId === participant.roleId)) {
-    const correctionTo = (fieldId: FieldId) =>
-      SEEDED_CORRECTIONS.find((c) => c.participantId === participant.id && c.taskId === task.id && c.fieldId === fieldId)?.to;
-    maps = withHandedInTask(maps, task, DEMO_DATES.hackathon, correctionTo);
-  }
-  return maps;
-}
-
-/** Adds evidence from every finished practice task to the field it targets. */
-export function withPracticeEvidence(maps: ParticipantMaps, tasks: PracticeTask[]): ParticipantMaps {
-  return tasks.filter((t) => t.status === "done").reduce((result, task) => withFinishedPractice(result, task, DEMO_DATES.practice), maps);
 }
