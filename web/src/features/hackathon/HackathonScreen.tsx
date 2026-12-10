@@ -33,8 +33,10 @@ const TEMPLATE: HackathonTemplate = templateById(ACTIVE_TEMPLATE_ID) ?? TEMPLATE
 export function HackathonScreen() {
   const { participant } = useViewer();
   const [hackathon] = useSlice("hackathon");
-  const [cycleId, setCycleId] = useState(hackathon.currentCycleId);
-  const cycle = dayCycleById(cycleId) ?? DAY_CYCLES[0];
+  // Only a cycle the viewer picks is kept here; until then the screen follows
+  // the team's current cycle, which arrives after hydration from saved state.
+  const [pickedCycleId, setCycleId] = useState<string | null>(null);
+  const cycle = dayCycleById(pickedCycleId ?? hackathon.currentCycleId) ?? DAY_CYCLES[0];
 
   return (
     <>

@@ -1,4 +1,5 @@
-import type { RoleTask } from "@/domain/hackathon";
+import { HACKATHON } from "@/data/hackathon";
+import { allTasks, type RoleTask } from "@/domain/hackathon";
 import type { FieldId } from "@/domain/skill-map";
 import type { RoleId } from "@/domain/team";
 import type { HackathonTemplate } from "@/features/templates/types";
@@ -14,15 +15,21 @@ const CYCLE_FIELDS: Record<number, FieldId[]> = {
 };
 
 /**
- * The task one role works on in one cycle of the day, made from the
- * template's slices. Cycles 1 to 3 keep the task ids of the seeded hackathon
- * ("cycle-1-developer"), so the seeded work shows up there.
+ * The task one role works on in one cycle of the day. For the challenge the
+ * seeded hackathon plays, a cycle with a seeded role task (cycles 1 to 3)
+ * returns that task itself, so the screen, the seeded chats, the skill map
+ * evidence and the skill map's route all name the same task and fields.
+ * Every other cycle and template builds the task from the template's slices,
+ * with the same id pattern ("cycle-4-developer").
  */
 export function dayTask(template: HackathonTemplate, cycle: DayCycle, roleId: RoleId): RoleTask {
+  const id = `${cycle.id}-${roleId}`;
+  const seeded = template.id === HACKATHON.id ? allTasks(HACKATHON).find((task) => task.id === id) : undefined;
+  if (seeded) return seeded;
   const slices = template.slices;
   const sliceRole = SLICE_ROLE_OF[roleId];
   const slice = slices.cycles[cycle.number - 1];
-  const base = { id: `${cycle.id}-${roleId}`, cycleId: cycle.id, roleId };
+  const base = { id, cycleId: cycle.id, roleId };
   switch (cycle.number) {
     case 3:
       return {

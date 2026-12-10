@@ -16,18 +16,26 @@ function tasks(cycleId: string, seeds: TaskSeed[]): RoleTask[] {
   }));
 }
 
+/**
+ * The Mars Canteen as it runs today: the morning of the hackathon day
+ * (features/hackathon/day-structure.ts), cycles 1 to 3, where the team works
+ * together and each role takes a turn at the shared session. The titles,
+ * minutes and learning units follow the day; each role task is that role's
+ * part of the cycle's project slice (features/templates/slices.ts). Cycles 4
+ * to 6 are built from the slices alone and have no seeded tasks yet.
+ */
 const CYCLES: Cycle[] = [
   {
     id: "cycle-1",
-    title: "Brief Claude like a colleague",
-    minutes: 25,
+    title: "Talking to Claude",
+    minutes: 60,
     learningUnit: {
-      title: "A good brief beats a clever prompt",
-      summary: "Claude works like a capable new colleague who knows nothing about your situation. The result depends on the context, the goal and the audience you give it.",
+      title: "Talking to Claude",
+      summary: "Claude works like a capable new colleague who knows nothing about your situation. The result depends on the context, the goal and the format you give it.",
       keyPoints: [
-        "Say who the result is for and what it will be used for.",
-        "Describe what a good result looks like before asking for it.",
-        "Share the material you have instead of describing it from memory.",
+        "Give context: the situation and who the result is for.",
+        "State the goal: what a good result looks like.",
+        "Ask for a format: length, structure, audience.",
       ],
       quiz: {
         question: "Which brief will give the most useful first draft?",
@@ -40,63 +48,63 @@ const CYCLES: Cycle[] = [
       },
     },
     tasks: tasks("cycle-1", [
-      ["product-owner", "Write the canteen vision", "Brief Claude to draft a one-page vision for the Mars canteen with three measurable goals for launch day.", "One-page vision with three goals", ["context", "draft"]],
-      ["developer", "Sketch the ordering data model", "Brief Claude to propose the data model for the ordering app: colonists, dishes, orders and pickup slots.", "Data model with entities and relations", ["context", "draft"]],
-      ["designer", "Draft the ordering flow", "Brief Claude to outline the ordering flow in five screens for a colonist wearing gloves.", "Five-screen flow with one line per screen", ["context", "examples"]],
-      ["qa", "List what breaks at lunch rush", "Brief Claude to find the risks when 120 people order within ten minutes.", "Ranked risk list", ["context", "analyse"]],
-      ["analyst", "Estimate demand per dish", "Brief Claude to estimate daily demand per dish from the colony roster and shift plan.", "Demand table with assumptions", ["context", "analyse"]],
+      ["product-owner", "Draft the problem brief", "Brief Claude on the colony, then draft the one-page brief: who eats, what is scarce and what good service means, with three measurable goals for launch day.", "One-page brief with three goals", ["context", "draft"]],
+      ["developer", "Describe what the system must track", "Brief Claude on the colony and draft the part of the brief that says what the canteen system must track: colonists, dishes, orders and pickup slots.", "Brief section on what the system tracks", ["context", "draft"]],
+      ["designer", "Describe good service at lunch", "Brief Claude with two example colonists at lunch, one wearing gloves, and draft the part of the brief that says what good service feels like.", "Brief section on good service with two example colonists", ["context", "examples"]],
+      ["qa", "Name what breaks at lunch rush", "Brief Claude on 120 colonists ordering within ten minutes and add the top risks to the brief.", "Ranked risk list for the brief", ["context", "analyse"]],
+      ["analyst", "Size what is scarce", "Brief Claude with the colony roster and shift plan, and estimate daily demand per dish against the stock on board.", "Demand table with assumptions", ["context", "analyse"]],
     ]),
   },
   {
     id: "cycle-2",
-    title: "Draft fast, review hard",
-    minutes: 30,
+    title: "Checking Claude's output",
+    minutes: 60,
     learningUnit: {
-      title: "The draft takes minutes, so the review is your job",
+      title: "Checking Claude's output",
       summary: "A first draft is now nearly free. Your value moves to judging it: what is wrong, what is missing, and what to ask for next.",
       keyPoints: [
-        "Give specific feedback, the way you would to a colleague.",
-        "Check numbers, claims and code yourself before you pass them on.",
-        "Ask Claude to argue against its own draft.",
+        "Spot errors in claims, numbers and logic.",
+        "Ask for sources and the assumptions behind an answer.",
+        "Challenge the answer: ask Claude to argue against it.",
       ],
       quiz: {
         question: "Claude gives you a demand forecast with confident numbers. What comes first?",
-        options: ["Paste it into the launch plan.", "Ask which assumptions the numbers rest on and check them.", "Ask for a longer version."],
+        options: ["Paste it into the architecture map.", "Ask which assumptions the numbers rest on and check them.", "Ask for a longer version."],
         correctIndex: 1,
       },
     },
     tasks: tasks("cycle-2", [
-      ["product-owner", "Turn the vision into a backlog", "Have Claude derive a prioritised backlog from your vision, then challenge the order.", "Backlog of ten items in priority order", ["iterate", "verify"]],
-      ["developer", "Generate and review the order API", "Have Claude write the order endpoint, then review it for the lunch-rush risks.", "Reviewed endpoint with your review notes", ["iterate", "verify"]],
-      ["designer", "Critique and improve the flow", "Ask Claude to critique the five screens against the glove constraint and improve them.", "Second version of the flow with changes marked", ["iterate", "verify"]],
-      ["qa", "Write test cases from the risks", "Turn the top five risks into test cases and remove the ones that test nothing.", "Test cases for the top five risks", ["draft", "verify"]],
-      ["analyst", "Challenge the demand estimate", "Ask Claude to attack its own estimate, then correct the weakest assumption.", "Revised estimate with what changed", ["verify", "iterate"]],
+      ["product-owner", "Challenge the architecture map", "Have Claude draft the architecture map from the brief: menu, ordering, stock and nutrition check. Challenge what it left out and ask for a second version.", "Second version of the architecture map with what changed", ["iterate", "verify"]],
+      ["developer", "Review how the parts connect", "Have Claude propose how ordering, stock and the nutrition check exchange data, then review it for the lunch-rush risks.", "Reviewed connections with your review notes", ["iterate", "verify"]],
+      ["designer", "Walk a colonist through the map", "Ask Claude to walk a colonist wearing gloves through the map from menu to pickup, then fix the steps that fail.", "Map with the colonist's path marked and fixed", ["iterate", "verify"]],
+      ["qa", "Turn the risks into checks", "Have Claude draft one check per top-five risk against the map, then remove the checks that test nothing.", "Checks for the top five risks", ["draft", "verify"]],
+      ["analyst", "Challenge the numbers in the map", "Ask Claude to attack the demand estimate behind the stock part of the map, then correct the weakest assumption.", "Revised estimate with what changed", ["verify", "iterate"]],
     ]),
   },
   {
     id: "cycle-3",
-    title: "Build on each other's work",
-    minutes: 30,
+    title: "Splitting the work",
+    minutes: 60,
     learningUnit: {
-      title: "Hand over artifacts, not summaries",
-      summary: "The team gets faster when each result can be picked up directly by a teammate and by Claude, without a meeting in between.",
+      title: "Splitting the work",
+      summary: "The team gets faster when every part has an owner, a done definition and an approver, so each result can be picked up without a meeting in between.",
       keyPoints: [
-        "Hand over the artifact itself, with the context it needs.",
-        "Agree who reviews what before the work starts.",
-        "Plan the next loop in hours, not in sprints.",
+        "Decide what to give Claude and what to keep.",
+        "Agree who approves each part.",
+        "Write a done definition for every part.",
       ],
       quiz: {
-        question: "What makes a handover easy to build on?",
-        options: ["A short call to explain it.", "The artifact plus the brief that produced it.", "A summary slide."],
+        question: "What makes a part of the work ready to hand to one person and their Claude?",
+        options: ["A short call to explain it.", "A done definition and a named approver.", "A summary slide."],
         correctIndex: 1,
       },
     },
     tasks: tasks("cycle-3", [
-      ["product-owner", "Assemble the launch plan", "Combine the backlog, the flow, the test cases and the estimate into a launch plan for day one.", "Launch plan for the demo", ["handover", "split"]],
-      ["developer", "Adapt the API to the flow", "Take the designer's second flow and adjust the endpoint to match it.", "Updated endpoint and a change note", ["handover", "loops"]],
-      ["designer", "Design the demo screen", "Use the backlog's top item to design the one screen the team will demo.", "Demo screen description", ["handover", "loops"]],
-      ["qa", "Run a release check", "Check the launch plan against your test cases and name what blocks the launch.", "Go or no-go with reasons", ["handover", "split"]],
-      ["analyst", "Specify the launch dashboard", "Turn the revised estimate into the three numbers the colony watches on day one.", "Dashboard specification", ["handover", "reuse"]],
+      ["product-owner", "Define your part: the user stories", "Write the done definition for the user stories for ordering and pickup, name the approver, and hand the map's open questions to the teammates who own them.", "User stories part with a done definition and an approver", ["handover", "split"]],
+      ["developer", "Define your part: the stock logic", "Take the architecture map and have Claude turn the stock part into a done definition you can check in a loop: inputs, outputs and one test.", "Stock logic part with a done definition and an approver", ["handover", "loops"]],
+      ["designer", "Define your part: the ordering screen", "Use the product owner's top user story to write the done definition for the ordering screen, and plan how you will iterate on it with Claude.", "Ordering screen part with a done definition and an approver", ["handover", "loops"]],
+      ["qa", "Own the integration", "Check every part against the architecture map, make sure each has a done definition and an approver, and list the dependencies between the parts.", "Integration part with the dependency list", ["handover", "split"]],
+      ["analyst", "Define your part: costs and the supply budget", "Reuse the revised demand estimate to write the done definition for ration costs and the supply budget, and name the approver.", "Costs and budget part with a done definition and an approver", ["handover", "reuse"]],
     ]),
   },
 ];
@@ -106,8 +114,8 @@ export const HACKATHON: Hackathon = {
   id: "mars-canteen",
   challenge: {
     title: "The Mars Canteen",
-    pitch: "The first Mars colony opens in 90 days and 120 colonists need lunch. Your team designs the canteen service: the menu, the ordering app and the launch plan.",
-    goal: "A launch plan for day one that the team presents in a five-minute demo.",
+    pitch: "The first Mars colony opens in 90 days and 120 colonists need lunch. Your team designs the canteen service: the menu, the ordering app, the stock and the ration plan.",
+    goal: "One clickable flow from an order to stock dropping and the ration plan adjusting, shown in the demo.",
   },
   cycles: CYCLES,
 };
