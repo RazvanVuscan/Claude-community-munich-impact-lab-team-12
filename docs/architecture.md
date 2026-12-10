@@ -25,7 +25,7 @@ There is no database. State lives in the browser and is saved to `localStorage`,
 | `data/` | Seeded demo data: the team, the skill map fields in `fields.ts`, the hackathon, and one seed file per slice. `seed-map-evidence.ts` builds the seeded maps from entry levels and evidence. |
 | `state/` | The store: `app-state.ts` defines the state, `store.ts` the hooks. |
 | `server/` | `claude.ts`, the only module that talks to the Claude API, and `chat-protocol.ts`, the request types and wire format that `client/` and `components/` import as well. |
-| `client/` | Browser helpers that call the app's own routes. |
+| `client/` | Browser helpers: calls to the app's own routes, and `dictation.ts`, the speech-to-text hook. |
 | `components/` | Shared UI: the shell with its route guard, the chat window and small building blocks. |
 
 ## State
@@ -34,11 +34,15 @@ There is no database. State lives in the browser and is saved to `localStorage`,
 
 Hackathon work is stored per participant, `hackathon.taskRuns[taskId][participantId]`, because a team can have several people in one role and each of them works on the role task. Use `runOf()` and `withRun()` from `domain/hackathon.ts` to read and change a run.
 
-The skill map is the contract between the features. The interview writes the baseline to `skillMaps.byParticipant[id].entry`, the hackathon and the learning path add evidence to `current` with `withEvidence()` from `domain/skill-map.ts`, and the skill map and team screens only read. A level only moves up, and every level carries the evidence behind it.
+The skill map is the contract between the features. The interview writes the baseline to `skillMaps.byParticipant[id].entry`, with every level resting on the interview. The hackathon and the learning path add evidence to `current` with `withWorkEvidence()` from `domain/skill-map-evidence.ts`, and the skill map and team screens only read. Work evidence supersedes the interview: on a field whose level still rests on the interview, the first work evidence sets the level the work showed. If that is lower, it becomes a pending `LevelCorrection`, which the skill map screen explains to the participant, and the level changes only when they accept it with `acceptCorrection()`. If they decline, the interview level stays and the next work evidence asks again. Once a level rests on work, it only moves up. Every level carries the evidence behind it.
 
 The seed data keeps to the same contract. Hackathon evidence on a map comes only from the fields that the participant's handed-in role tasks target. Each practice task targets a field that was still at level `open` after the hackathon, and every finished practice task adds evidence to its field. The length of the learning path comes from the team, where the provider sets it.
 
 When the shape of `AppState` changes, raise `STATE_VERSION` in `state/app-state.ts`, so browsers drop saved state that no longer fits.
+
+## Speaking instead of typing
+
+Every chat box has a button underneath that turns speech into text, so a participant can speak an answer instead of formulating it in writing. `useDictation()` in `client/dictation.ts` wraps the browser's own speech recognition, the Web Speech API, and listens in the browser's language. What it hears goes into the draft, where the participant can read and fix it before sending; nothing is sent on its own. It needs no key and no server route. Chrome, Edge and Safari support it, Firefox does not, and there the button is hidden. In Chrome the audio is processed by Google's speech service, so spoken answers leave the machine; the button's tooltip says so. Any new text box that uses `ClaudeChat` gets the button; another text box can add `DictationButton` with its own `useDictation()`.
 
 ## Who sees what
 

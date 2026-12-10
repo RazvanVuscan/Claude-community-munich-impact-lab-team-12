@@ -3,9 +3,11 @@
 import { Card, LevelBadge, PageHeader, StubNote } from "@/components/ui";
 import { participantScreen } from "@/components/participantScreen";
 import { SKILL_AREAS, fieldsInArea } from "@/data/fields";
-import { growth, levelOf } from "@/domain/skill-map";
+import { levelOf, type ParticipantMaps } from "@/domain/skill-map";
+import { acceptCorrection, declineCorrection } from "@/domain/skill-map-evidence";
 import { withEntryFor, type Participant } from "@/domain/team";
 import { useSlice } from "@/state/store";
+import { LevelCorrectionCard } from "./LevelCorrectionCard";
 
 export const SkillMapScreen = participantScreen(SkillMap);
 
@@ -24,11 +26,14 @@ function SkillMap({ participant }: { participant: Participant }) {
     );
   }
 
-  const toggleShared = () =>
+  /** Changes this participant's maps, starting from the latest saved state. */
+  const changeMaps = (change: (latest: ParticipantMaps) => ParticipantMaps) =>
     update((slice) => ({
       ...slice,
-      byParticipant: withEntryFor(slice.byParticipant, participant.id, { ...maps, shared: !maps.shared }),
+      byParticipant: withEntryFor(slice.byParticipant, participant.id, change(slice.byParticipant[participant.id] ?? maps)),
     }));
+  const toggleShared = () => changeMaps((latest) => ({ ...latest, shared: !latest.shared }));
+  const pendingFor = (fieldId: string) => maps.pendingCorrections.some((c) => c.fieldId === fieldId);
 
   return (
     <>
@@ -48,6 +53,18 @@ function SkillMap({ participant }: { participant: Participant }) {
           </div>
         }
       />
+      {maps.pendingCorrections.length > 0 ? (
+        <div className="mb-6 space-y-4">
+          {maps.pendingCorrections.map((correction) => (
+            <LevelCorrectionCard
+              key={correction.fieldId}
+              correction={correction}
+              onAccept={() => changeMaps((latest) => acceptCorrection(latest, correction.fieldId))}
+              onDecline={() => changeMaps((latest) => declineCorrection(latest, correction.fieldId))}
+            />
+          ))}
+        </div>
+      ) : null}
       <div className="grid gap-6 md:grid-cols-2">
         {SKILL_AREAS.map((area) => (
           <Card key={area.id} title={area.label}>
@@ -62,15 +79,18 @@ function SkillMap({ participant }: { participant: Participant }) {
                       <span className="font-medium">{field.label}</span>
                       <span className="flex shrink-0 items-center gap-1.5 text-stone-400">
                         <LevelBadge level={entry} />
-                        {growth(maps.entry, maps.current, field.id) > 0 ? (
+                        {current !== entry ? (
                           <>
-                            <span aria-label="grew to">→</span>
+                            <span aria-label="now at">→</span>
                             <LevelBadge level={current} />
                           </>
                         ) : null}
                       </span>
                     </div>
                     <p className="mt-1 text-sm text-stone-500">{evidence.at(-1)?.text ?? field.description}</p>
+                    {pendingFor(field.id) ? (
+                      <p className="mt-1 text-xs font-medium text-amber-800">A change to this level waits for your answer above.</p>
+                    ) : null}
                   </li>
                 );
               })}

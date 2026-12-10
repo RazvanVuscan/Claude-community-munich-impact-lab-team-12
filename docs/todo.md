@@ -18,12 +18,12 @@ So the first task of the entry interview and the first task of the hackathon cyc
 
 ## Entry interview
 
-- [ ] Turn the transcript into the entry skill map with `askClaudeJson`. Done when finishing the interview fills `skillMaps.byParticipant[id].entry` with a level and one piece of evidence per field mentioned, and the levels match what was said.
+- [ ] Turn the transcript into the entry skill map with `askClaudeJson`. Done when finishing the interview fills `skillMaps.byParticipant[id].entry` with a level and one piece of evidence per field mentioned, every level resting on the interview, and the levels match what was said.
 - [ ] End the interview on its own once Claude has enough. Done when Claude closes the conversation after it has covered every area of the map, and the "Finish interview" button is gone.
 
 ## Hackathon cycle
 
-- [ ] Write evidence to the skill map when a task is handed in. Done when handing in a task adds evidence to `current` for exactly the task's `fieldIds` with `withEvidence`, the way the seed data does.
+- [ ] Write evidence to the skill map when a task is handed in. Done when handing in a task adds evidence to `current` for exactly the task's `fieldIds` with `withWorkEvidence`, at the level the work showed, the way the seed data does.
 - [ ] Show the quiz of each learning unit. Done when a participant can answer it once per cycle and the answer is stored in `hackathon.quizAnswers`.
 - [ ] Let the facilitator move the team to the next cycle. Done when the facilitator's button changes `hackathon.currentCycleId` and every participant's view opens on the new cycle.
 - [ ] Show teammates' handed-in results. Done when a participant in cycle 3 can read every result handed in during cycles 1 and 2.
@@ -41,8 +41,8 @@ So the first task of the entry interview and the first task of the hackathon cyc
 
 - [ ] Collect the team's current sprint challenges. Done when a participant can enter and edit them and they appear in `learningPath.sprintChallenges`.
 - [ ] Generate the practice tasks. Done when the path is built from the fields at level `open` and the sprint challenges, the way the seed data is, and every task names both.
-- [ ] Let a participant submit practice and get feedback from Claude. Done when the submission and Claude's feedback are stored on the task and only that participant sees them.
-- [ ] Write practice evidence to the skill map. Done when a finished practice task adds evidence to its field with `withEvidence`.
+- [ ] Let a participant submit practice and get feedback from Claude. Done when the submission and Claude's feedback are stored on the task and only that participant sees them, and the submission box has the button for speaking instead of typing.
+- [ ] Write practice evidence to the skill map. Done when a finished practice task adds evidence to its field with `withWorkEvidence`, at the level the practice showed.
 
 ## Team results
 
@@ -60,6 +60,7 @@ The problem statement asks for these, but the prototype stands in for them with 
 
 ## Risks and open issues
 
+- Speaking instead of typing uses the browser's speech recognition. In Chrome the audio goes to Google's speech service, so spoken interview answers leave the machine. Decide before a real customer uses it whether that is acceptable or whether transcription needs a provider under a data agreement.
 - The chat route of a public deployment is open to anyone who knows the address. See the deployment section of the architecture document.
 - Team-level results of five people can reveal a single person. In the "after" demo data two maps are shared, so subtracting them from the team totals narrows the private maps down further. The facilitator has a second way in: they see both the per-role hackathon view and the team results, and with one person per role and evidence that follows the handed-in tasks, the two together point to individual levels. This is an open point in the problem statement and the prototype does nothing about it.
 - Whether the facilitator's view of the hackathon ends when the event does is an open point in the problem statement. The prototype keeps it open: in the "after" demo data the facilitator still sees how each role used Claude. The same question applies to the team, which the problem statement gives this view "during the hackathon"; in the "after" demo data participants still see it too.

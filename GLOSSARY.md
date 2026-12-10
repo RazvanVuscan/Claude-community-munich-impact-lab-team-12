@@ -77,7 +77,7 @@ One concrete capability on the skill map.
 _Avoid_: skill, competency
 
 **Level**:
-How far a participant is in a field: open, tried, solid or strong. A level only ever moves up.
+How far a participant is in a field: open, tried, solid or strong. A level from the entry interview is a starting point that work evidence supersedes; a level that rests on work only ever moves up.
 _Avoid_: score, grade, rating
 
 **Open field**:
@@ -87,6 +87,10 @@ _Avoid_: gap, weakness
 **Evidence**:
 A record of what a participant actually did, from the entry interview, a role task or a practice task, that backs a level.
 _Avoid_: proof, claim, self-assessment
+
+**Level correction**:
+A lower level that the first evidence from work points to for a field whose level rests on the entry interview. It changes the map only once the participant agrees.
+_Avoid_: downgrade, demotion
 
 **Entry interview**:
 The short chat Claude holds with each participant before the hackathon, from which the first skill map is drawn.

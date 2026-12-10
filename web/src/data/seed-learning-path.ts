@@ -1,7 +1,7 @@
 import type { LearningPathState, PracticeTask, SprintChallenge } from "@/domain/learning-path";
 import { levelOf } from "@/domain/skill-map";
 import type { Participant } from "@/domain/team";
-import { seededMapAfterHackathon } from "./seed-map-evidence";
+import { seededMapsAfterHackathon } from "./seed-map-evidence";
 import { TEAM } from "./team";
 import type { DemoPreset } from "./presets";
 
@@ -51,7 +51,7 @@ const TASKS_BY_ROLE: Record<string, TaskSeed[]> = {
 const FEEDBACK = "You gave Claude the material and a clear picture of the result, which is why the first draft was usable. Next time, state who reviews the result before you start, because the review was the slow part.";
 
 function tasksFor(participant: Participant): PracticeTask[] {
-  const map = seededMapAfterHackathon(participant);
+  const map = seededMapsAfterHackathon(participant).current;
   const seeds = (TASKS_BY_ROLE[participant.roleId] ?? []).filter(([, , fieldId]) => levelOf(map, fieldId) === "open");
   return seeds.map(([title, description, fieldId, sprintChallengeId], i) => {
     const done = i === 0;

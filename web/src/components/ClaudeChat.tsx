@@ -2,7 +2,9 @@
 
 import { useEffect, useRef, useState } from "react";
 import { streamChat } from "@/client/claude";
+import { useDictation } from "@/client/dictation";
 import { chatMessage, type ChatMessage, type ChatTurn } from "@/domain/chat";
+import { DictationButton } from "./DictationButton";
 import { Button } from "./ui";
 
 /**
@@ -33,6 +35,10 @@ export function ClaudeChat(props: ClaudeChatProps) {
   const [pending, setPending] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const endRef = useRef<HTMLDivElement>(null);
+  // Spoken phrases are added to the draft, so the participant can read and fix them before sending.
+  const dictation = useDictation((text) =>
+    setDraft((current) => (current.trim() ? `${current.trimEnd()} ${text}` : text)),
+  );
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ block: "nearest" });
@@ -41,6 +47,7 @@ export function ClaudeChat(props: ClaudeChatProps) {
   async function send() {
     const text = draft.trim();
     if (!text || pending !== null) return;
+    dictation.stop();
     const next = [...messages, chatMessage("user", text)];
     onMessagesChange(next);
     setDraft("");
@@ -74,31 +81,34 @@ export function ClaudeChat(props: ClaudeChatProps) {
       </div>
       {error ? <p className="text-sm text-red-700">{error}</p> : null}
       <form
-        className="flex gap-2"
+        className="flex flex-col gap-2"
         onSubmit={(event) => {
           event.preventDefault();
           void send();
         }}
       >
-        <textarea
-          name="message"
-          aria-label="Message to Claude"
-          className="min-h-11 flex-1 resize-y rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm"
-          rows={2}
-          value={draft}
-          placeholder={props.placeholder ?? "Write to Claude"}
-          disabled={disabled}
-          onChange={(event) => setDraft(event.target.value)}
-          onKeyDown={(event) => {
-            if (event.key === "Enter" && !event.shiftKey) {
-              event.preventDefault();
-              void send();
-            }
-          }}
-        />
-        <Button type="submit" disabled={disabled || pending !== null || !draft.trim()}>
-          Send
-        </Button>
+        <div className="flex gap-2">
+          <textarea
+            name="message"
+            aria-label="Message to Claude"
+            className="min-h-11 flex-1 resize-y rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm"
+            rows={2}
+            value={draft}
+            placeholder={props.placeholder ?? "Write to Claude"}
+            disabled={disabled}
+            onChange={(event) => setDraft(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === "Enter" && !event.shiftKey) {
+                event.preventDefault();
+                void send();
+              }
+            }}
+          />
+          <Button type="submit" disabled={disabled || pending !== null || !draft.trim()}>
+            Send
+          </Button>
+        </div>
+        <DictationButton dictation={dictation} disabled={disabled} />
       </form>
     </div>
   );
