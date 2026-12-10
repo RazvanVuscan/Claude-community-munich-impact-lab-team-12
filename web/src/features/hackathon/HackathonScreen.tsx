@@ -25,7 +25,7 @@ import {
 } from "./day-structure";
 import { DayRoute } from "./DayRoute";
 import { ACTIVE_TEMPLATE, dayTask } from "./day-tasks";
-import { handInRoleTask } from "./hand-in";
+import { handInRoleTask } from "@/domain/team-work";
 import { taskMockReply, taskSystemPrompt } from "./prompts";
 import { TeamRoute } from "./TeamRoute";
 

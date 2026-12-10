@@ -6,9 +6,10 @@ import { FIELDS, SKILL_AREAS } from "@/data/fields";
 import { ENTRY_PROFILES } from "@/data/seed-entry-profiles";
 import { TEAM, roleById } from "@/data/team";
 import { SKILL_LEVELS, levelIndex, levelOf, type FieldId, type ParticipantMaps, type SkillLevel, type SkillMap } from "@/domain/skill-map";
-import { acceptCorrection, declineCorrection, keptInterviewLevel } from "@/domain/skill-map-evidence";
+import { keptInterviewLevel } from "@/domain/skill-map-evidence";
 import { withParticipant, type Participant } from "@/domain/team";
-import { useAppState, useSlice } from "@/state/store";
+import { acceptLevelCorrection, declineLevelCorrection } from "@/domain/team-work";
+import { updateState, useAppState, useSlice } from "@/state/store";
 import { DATE_FORMAT, firstName, type Moment } from "./display";
 import { FieldDetail } from "./FieldDetail";
 import { FieldList } from "./FieldList";
@@ -170,8 +171,8 @@ function SkillMap({ participant }: { participant: Participant }) {
             <LevelCorrectionCard
               key={correction.fieldId}
               correction={correction}
-              onAccept={() => changeMaps((latest) => acceptCorrection(latest, correction.fieldId))}
-              onDecline={() => changeMaps((latest) => declineCorrection(latest, correction.fieldId))}
+              onAccept={() => updateState((state) => acceptLevelCorrection(state, participant.id, correction.fieldId))}
+              onDecline={() => updateState((state) => declineLevelCorrection(state, participant.id, correction.fieldId))}
             />
           ))}
         </div>

@@ -11,9 +11,9 @@ import { roleById } from "@/data/team";
 import type { ChatMessage } from "@/domain/chat";
 import { withConversationChange, withOpening } from "@/domain/conversation";
 import { EMPTY_INTERVIEW } from "@/domain/interview";
-import { EMPTY_PARTICIPANT_MAPS } from "@/domain/skill-map";
 import { withParticipant, type Participant } from "@/domain/team";
-import { useSlice } from "@/state/store";
+import { finishEntryInterview } from "@/domain/team-work";
+import { updateState, useSlice } from "@/state/store";
 import { INTERVIEW_OPENING, interviewMockReply, interviewSystemPrompt } from "./prompts";
 
 /** Claude opens the interview, so a new conversation starts with this turn. */
@@ -23,7 +23,6 @@ export const InterviewScreen = participantScreen(Interview);
 
 function Interview({ participant }: { participant: Participant }) {
   const [interviews, updateInterviews] = useSlice("interview");
-  const [, updateMaps] = useSlice("skillMaps");
   const interview = interviews.byParticipant[participant.id] ?? EMPTY_INTERVIEW;
   const role = roleById(participant.roleId);
   const messages = interview.messages.length > 0 ? interview.messages : [OPENING_TURN];
@@ -40,20 +39,7 @@ function Interview({ participant }: { participant: Participant }) {
     ),
   });
 
-  const finish = () => {
-    updateInterviews((slice) => ({
-      ...slice,
-      byParticipant: withParticipant(slice.byParticipant, participant.id, { status: "done", messages }),
-    }));
-    // The baseline starts empty here; deriving it from the transcript is the interview workstream's job.
-    updateMaps((slice) => {
-      const maps = slice.byParticipant[participant.id] ?? EMPTY_PARTICIPANT_MAPS;
-      return {
-        ...slice,
-        byParticipant: withParticipant(slice.byParticipant, participant.id, { ...maps, entry: maps.entry ?? {}, current: maps.current ?? {} }),
-      };
-    });
-  };
+  const finish = () => updateState((state) => finishEntryInterview(state, participant.id));
 
   return (
     <>

@@ -5,8 +5,8 @@ import { participantScreen } from "@/components/participantScreen";
 import { fieldById } from "@/data/fields";
 import { completionPercent } from "@/domain/learning-path";
 import type { Participant } from "@/domain/team";
+import { finishPracticeTask } from "@/domain/team-work";
 import { updateState, useSlice } from "@/state/store";
-import { finishPracticeTask } from "./finish-practice";
 
 /**
  * The learning path, shown on the skill map tab below the map it grows. It is

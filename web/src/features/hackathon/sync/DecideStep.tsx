@@ -2,10 +2,13 @@
 
 import { Button, Card } from "@/components/ui";
 import { TEAM, roleOf } from "@/data/team";
-import { withDecision, withMerge, type SyncRecord, type SyncState, type Verdict } from "@/domain/sync";
+import type { SyncRecord, Verdict } from "@/domain/sync";
+import { approveMerge, decideOnResult } from "@/domain/team-work";
 import { canApproveMerge } from "@/domain/visibility";
+import { updateState } from "@/state/store";
 import { personName, VERDICT_LABEL } from "./model";
 import { mergeDraft } from "./seed";
+import { SYNC_DAY } from "./sync-day";
 
 const VERDICTS: Verdict[] = ["accepted", "rework", "dropped"];
 
@@ -21,20 +24,17 @@ const VERDICT_LOOK: Record<Verdict, string> = {
  * human, approves it in their own view, and only then does the result enter
  * the build. Changing a decision takes the result out of the build again.
  */
-export function DecideStep({
-  record,
-  changeSync,
-  viewerId,
-}: {
-  record: SyncRecord;
-  changeSync: (change: (slice: SyncState) => SyncState) => void;
-  viewerId: string | null;
-}) {
-  const decide = (participantId: string, verdict: Verdict, approverId: string | null) =>
-    changeSync((slice) => withDecision(slice, record.cycleId, participantId, { verdict, approverId }, new Date().toISOString()));
+export function DecideStep({ record, viewerId }: { record: SyncRecord; viewerId: string | null }) {
+  const decide = (participantId: string, verdict: Verdict, approverId: string | null) => {
+    const at = new Date().toISOString();
+    updateState((state) => decideOnResult(state, record.cycleId, participantId, { verdict, approverId }, at, SYNC_DAY));
+  };
 
-  const approveMerge = (participantId: string, text: string) =>
-    changeSync((slice) => withMerge(slice, record.cycleId, participantId, text, new Date().toISOString()));
+  // The domain checks that the viewer is the approver; the button only says so.
+  const approve = (participantId: string) => {
+    const at = new Date().toISOString();
+    if (viewerId) updateState((state) => approveMerge(state, record.cycleId, participantId, viewerId, at, SYNC_DAY));
+  };
 
   return (
     <ul className="space-y-3">
@@ -90,7 +90,7 @@ export function DecideStep({
                       <p className="font-medium text-ink">Merged into the shared build, approved by {personName(decision.approverId)}.</p>
                     ) : (
                       <span className="inline-flex flex-wrap items-center gap-2">
-                        <Button disabled={!canApproveMerge(viewerId, decision.approverId)} onClick={() => approveMerge(shown.participantId, shown.output)}>
+                        <Button disabled={!canApproveMerge(viewerId, decision.approverId)} onClick={() => approve(shown.participantId)}>
                           Approve merge as {personName(decision.approverId)}
                         </Button>
                         {!canApproveMerge(viewerId, decision.approverId) ? (
