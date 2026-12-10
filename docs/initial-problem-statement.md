@@ -28,7 +28,7 @@ The practice tasks follow the same AI-native way of working as the hackathon, bu
 
 ## How We Measure Skill
 
-Skill is shown as a skill map. Each field on the map is one concrete capability, grouped into areas, and each field has one of four levels: open, tried, solid or strong. A level is backed by evidence, so the map says what a person has actually done and not what they claim.
+Skill is shown as a skill map. Each field on the map is one concrete capability, grouped into areas, and each field has one of four levels: open, tried, solid or strong. A level is backed by evidence, so the map says what a person has actually done and not what they claim. A level from the entry interview is only a starting point, because it rests on what the participant said. The first evidence from their work replaces it, and if that evidence points to a lower level, the platform explains in a short paragraph that work evidence supersedes the entry interview and asks the participant whether they agree; the level only changes once they do. A level that rests on work only ever moves up, because what a person has done does not expire.
 
 The first map comes from an entry interview, a short chat that Claude holds with each participant in the platform before the hackathon. The platform then updates the map from the project data of the hackathon and, during the learning path, from the practice tasks. The comparison between the entry map and the later maps is the skill growth, and the open fields are what the learning path targets next.
 

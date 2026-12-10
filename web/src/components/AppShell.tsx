@@ -1,0 +1,141 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useEffect, useState, type ReactNode } from "react";
+import { NAV_ITEMS, canView, navItemFor } from "@/app/navigation";
+import { DEMO_PRESETS, type DemoPreset } from "@/data/presets";
+import { TEAM, roleById } from "@/data/team";
+import { viewerFromKey, viewerKey } from "@/domain/team";
+import { useDemoPreset, useViewer } from "@/state/store";
+import { Card } from "./ui";
+import { CORRECTIONS_HREF, useWaitingCorrections, waitingText } from "./waiting-corrections";
+
+/**
+ * Header, navigation and the demo controls that stand in for real accounts.
+ * It also guards every route: a screen the current view may not open shows a
+ * notice instead of its content.
+ */
+export function AppShell({ children }: { children: ReactNode }) {
+  const pathname = usePathname();
+  const { viewer } = useViewer();
+  const items = NAV_ITEMS.filter((item) => canView(item.href, viewer.kind));
+  const waiting = useWaitingCorrections();
+
+  return (
+    <div className="flex min-h-screen flex-col">
+      <header className="border-b border-stone-200 bg-white">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-2 px-6 py-3">
+          <Link href="/" className="font-semibold tracking-tight">
+            Team Hackathon Platform
+          </Link>
+          <nav className="flex flex-wrap gap-1 text-sm">
+            {items.map((item) => {
+              const active = navItemFor(pathname)?.href === item.href;
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  className={`rounded-md px-2.5 py-1.5 ${active ? "bg-indigo-50 font-medium text-indigo-700" : "text-stone-600 hover:bg-stone-100"}`}
+                >
+                  {item.label}
+                  {item.href === CORRECTIONS_HREF && waiting > 0 ? (
+                    <>
+                      <span aria-hidden="true" className="ml-1.5 rounded-full bg-amber-500 px-1.5 py-0.5 text-xs font-semibold text-white">
+                        {waiting}
+                      </span>
+                      <span className="sr-only">, {waitingText(waiting)}</span>
+                    </>
+                  ) : null}
+                </Link>
+              );
+            })}
+          </nav>
+          <div className="ml-auto flex flex-wrap items-center gap-3 text-sm">
+            <ClaudeStatus />
+            <ViewerSwitcher />
+            <PresetSwitcher />
+          </div>
+        </div>
+      </header>
+      <main className="mx-auto w-full max-w-6xl flex-1 px-6 py-8">
+        {canView(pathname, viewer.kind) ? children : <NotInThisView />}
+      </main>
+    </div>
+  );
+}
+
+function NotInThisView() {
+  return (
+    <Card>
+      <p className="text-stone-600">
+        This screen is not part of the current view. Under &quot;View as&quot;, choose someone who can see it.
+      </p>
+    </Card>
+  );
+}
+
+const SELECT = "rounded-md border border-stone-300 bg-white px-2 py-1.5 text-sm";
+
+function ViewerSwitcher() {
+  const { viewer, setViewer } = useViewer();
+  return (
+    <label className="flex items-center gap-1.5 text-stone-500">
+      View as
+      <select name="view-as" className={SELECT} value={viewerKey(viewer)} onChange={(e) => setViewer(viewerFromKey(e.target.value))}>
+        <optgroup label={TEAM.name}>
+          {TEAM.participants.map((p) => (
+            <option key={p.id} value={p.id}>
+              {p.name}, {roleById(p.roleId)?.label}
+            </option>
+          ))}
+        </optgroup>
+        <optgroup label="Other views">
+          <option value="facilitator">{TEAM.facilitatorName}, Facilitator</option>
+          <option value="lnd">{TEAM.lndManagerName}, L&amp;D manager</option>
+        </optgroup>
+      </select>
+    </label>
+  );
+}
+
+function PresetSwitcher() {
+  const { preset, resetTo } = useDemoPreset();
+  return (
+    <label className="flex items-center gap-1.5 text-stone-500">
+      Demo data
+      <select
+        name="demo-preset"
+        className={SELECT}
+        value={preset}
+        onChange={(e) => resetTo(e.target.value as DemoPreset)}
+        title="Choosing a preset resets all demo data to it."
+      >
+        {DEMO_PRESETS.map((p) => (
+          <option key={p.id} value={p.id}>
+            {p.label}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
+
+function ClaudeStatus() {
+  const [live, setLive] = useState<boolean | null>(null);
+  useEffect(() => {
+    fetch("/api/claude/status")
+      .then((response) => response.json())
+      .then((status: { live: boolean }) => setLive(status.live))
+      .catch(() => setLive(false));
+  }, []);
+  if (live === null) return null;
+  return (
+    <span
+      className={`rounded-full px-2.5 py-1 text-xs font-medium ${live ? "bg-teal-100 text-teal-800" : "bg-amber-100 text-amber-800"}`}
+      title={live ? "Replies come from the Claude API." : "No API key is set, so replies are scripted."}
+    >
+      {live ? "Claude live" : "Claude demo mode"}
+    </span>
+  );
+}

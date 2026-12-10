@@ -1,0 +1,87 @@
+# Architecture of the Prototype
+
+This document describes how the prototype in `web/` is put together and where each part of the product plugs in. The product itself is described in [initial-problem-statement.md](initial-problem-statement.md); the open work is in [todo.md](todo.md).
+
+## What the prototype is
+
+The prototype is one clickable path through one team's hackathon, built on seeded demo data. It follows Team Kolibri, five people with five different roles, from the entry interview through the hackathon to the skill map and the learning path, and it has one team-level screen for the Learning and Development manager and the provider. Real accounts, the account reset and monitoring beyond that one screen are out of scope.
+
+Because there are no accounts, two controls in the header stand in for them. "View as" switches between the five participants, the facilitator and the L&D manager. "Demo data" loads one of two presets: the start of the hackathon, where the lead participant has not done the entry interview yet, and the state after the hackathon, where every task is handed in and the learning path is in its second week. Choosing a preset resets all data to it.
+
+## Stack
+
+The app is a Next.js 16 application with the App Router, TypeScript and Tailwind CSS 4. We chose it because one project then holds the screens and the server route that calls Claude, the API key stays on the server, and file-based routing gives every feature its own folder. This version of Next.js differs from older ones in places, so `web/AGENTS.md` points to the documentation shipped in `node_modules/next/dist/docs/`.
+
+There is no database. State lives in the browser and is saved to `localStorage`, which keeps the demo where it was after a reload and lets a second tab, such as the facilitator's view, follow along. The seed data is the same on every load.
+
+## Layout of `web/src`
+
+| Folder | Holds |
+| --- | --- |
+| `app/` | Routes. Each page only renders its feature's screen. `navigation.ts` lists the screens and which views may open them. |
+| `app/api/claude/` | The server routes that call Claude. |
+| `features/<name>/` | One folder per feature: its screen, its prompts and anything only it needs. |
+| `domain/` | Types and pure functions, named after the feature slice they serve. The skill map has two files: `skill-map.ts` with its types and `skill-map-evidence.ts` with the rules for how work evidence changes a map. `team-results.ts` computes the team-level figures from the slices. `team.ts` (people, roles and views), `chat.ts` and `work-status.ts` are shared by all of them. |
+| `data/` | Seeded demo data: the team, the skill map fields in `fields.ts`, the hackathon, and one seed file per slice. `seed-map-evidence.ts` builds the seeded maps from entry levels and evidence. |
+| `state/` | The store: `app-state.ts` defines the state, `store.ts` the hooks. |
+| `server/` | `claude.ts`, the only module that talks to the Claude API, and `chat-protocol.ts`, the request types and wire format that `client/` and `components/` import as well. |
+| `client/` | Browser helpers: calls to the app's own routes, and `dictation.ts`, the speech-to-text hook. |
+| `components/` | Shared UI: the shell with its route guard, the chat window and small building blocks. |
+
+## State
+
+`AppState` has one slice per feature: `interview`, `hackathon`, `skillMaps` and `learningPath`. A screen reads and changes its slice with `useSlice("hackathon")`, which returns the slice and an update function. The update function receives the latest slice, so it is safe to call after a streamed reply. `useViewer()` returns who is looking, and `useAppState()` returns everything for screens that combine slices, such as the team results.
+
+Hackathon work is stored per participant, `hackathon.taskRuns[taskId][participantId]`, because a team can have several people in one role and each of them works on the role task. Use `runOf()` and `withRun()` from `domain/hackathon.ts` to read and change a run.
+
+The skill map is the contract between the features. The interview writes the baseline to `skillMaps.byParticipant[id].entry` and the same levels to `current`, every level resting on the interview; the rules below read the level from `current`, so with `current` left empty no correction could ever arise. The hackathon and the learning path add evidence to `current` with `withWorkEvidence()` from `domain/skill-map-evidence.ts`, and the skill map and team screens only read. Work evidence supersedes the interview: on a field whose level still rests on the interview, the first work evidence sets the level the work showed. If that is lower, it becomes a pending `LevelCorrection`, which the skill map screen explains to the participant, and the level changes only when they accept it with `acceptCorrection()`. While a correction waits, the menu and the home page show a count that points to the skill map. If they decline, the interview level stays, the field says so, and the next work evidence asks again. Once a level rests on work, it only moves up. Every level carries the evidence behind it.
+
+The seed data keeps to the same contract. Hackathon evidence on a map comes only from the fields that the participant's handed-in role tasks target. Each practice task targets a field that was still at level `open` after the hackathon, and every finished practice task adds evidence to its field. The length of the learning path comes from the team, where the provider sets it.
+
+When the shape of `AppState` changes, raise `STATE_VERSION` in `state/app-state.ts`, so browsers drop saved state that no longer fits.
+
+## Speaking instead of typing
+
+Every chat box has a button underneath that turns speech into text, so a participant can speak an answer instead of formulating it in writing. `useDictation()` in `client/dictation.ts` wraps the browser's own speech recognition, the Web Speech API, and listens in the browser's language. What it hears goes into the draft, where the participant can read and fix it before sending; nothing is sent on its own. It needs no key and no server route. Chrome, Edge and Safari support it, Firefox does not, and there the button is hidden. The browser hands the audio to its maker's speech service, Google's in Chrome and Microsoft's in Edge, so spoken answers leave the machine; a line next to the button says so. Sending a message while the button listens stops it at once and keeps the words heard so far in that message. Every text box a participant writes in must have the button: `ClaudeChat` brings it along, and any other text box adds `DictationButton` with its own `useDictation()`.
+
+## Who sees what
+
+Each entry in `NAV_ITEMS` in `app/navigation.ts` lists the views that may open its screen, and `canView()` there is the one rule built on that list. The menu, the home page and the route guard in `AppShell` all ask it, so a screen hidden from the menu is also closed to anyone who types its address. Participant screens can therefore rely on a participant being present; wrap them with `participantScreen()` from `components/participantScreen.tsx`, which passes the participant in.
+
+| Screen | Participant | Facilitator | L&D manager |
+| --- | --- | --- | --- |
+| Entry interview, skill map, learning path | own data only | no | no |
+| Hackathon, including how each role used Claude | yes | yes | no |
+| Team results | no | yes | yes |
+
+This follows the visibility rules of the problem statement. Whether the facilitator's view of the hackathon ends with the event is still open, and so is how team results stay anonymous in a team of five; both are listed in [todo.md](todo.md).
+
+## Calling Claude
+
+All calls go through `server/claude.ts`, and there are two ways to use it.
+
+For anything chat-like, use the `ClaudeChat` component. It takes a system prompt and the conversation from app state, posts to `/api/claude/chat` and shows the reply as it streams. The entry interview and the role tasks already use it.
+
+For answers the app has to act on, add a route under `app/api/<feature>/` that calls `askClaudeJson()` with a Zod schema, and call that route from the browser with `postJson()`. Turning an interview transcript into skill levels is the first case for this.
+
+The model is `claude-opus-5-5` unless `CLAUDE_MODEL` says otherwise. Requests opt into the server-side fallback, so a declined request is retried on another model.
+
+The API key goes into a `.env` file in the repository root, which git ignores. Next.js only reads env files inside `web/`, so `next.config.ts` loads the root file; a value that is already set, from the shell or from `web/.env.local`, wins. Without `ANTHROPIC_API_KEY` or `ANTHROPIC_AUTH_TOKEN`, or with `CLAUDE_MOCK=1`, the app runs in demo mode. The chat streams a scripted reply that the caller supplies as `mockReply`, and `askClaudeJson()` returns the `mock` value the caller passes. Every new Claude call should supply both, so that the demo never depends on the network.
+
+## Where each workstream plugs in
+
+The five workstreams can run at the same time, because each one owns its folder and, where it has one, its slice. The team results screen has no slice of its own; it only reads the others.
+
+| Workstream | Route | Owns | Starting point |
+| --- | --- | --- | --- |
+| Entry interview | `/interview` | `features/interview/`, `domain/interview.ts`, `data/seed-interview.ts` | The chat works. `finish()` in `InterviewScreen.tsx` writes an empty baseline where the derived map belongs. |
+| Hackathon cycle | `/hackathon` | `features/hackathon/`, `domain/hackathon.ts`, `data/hackathon.ts`, `data/seed-hackathon.ts` | One task per role and cycle works with Claude. The quiz data is seeded but not shown. |
+| Skill map | `/skill-map` | `features/skill-map/`, `domain/skill-map.ts`, `domain/skill-map-evidence.ts`, `data/fields.ts`, `data/seed-skill-maps.ts`, `data/seed-map-evidence.ts` | The levels at entry and today render as a list per area, with the evidence and any level correction waiting for an answer. The hackathon and learning path workstreams call `withWorkEvidence()` and do not change it. |
+| Learning path | `/learning-path` | `features/learning-path/`, `domain/learning-path.ts`, `data/seed-learning-path.ts` | Seeded tasks and feedback render as a list. |
+| Team results | `/team` | `features/team/`, `domain/team-results.ts` | Figures and distributions per field, entry compared with today, from every map that exists. |
+
+To keep the workstreams from colliding, each one changes only what it owns. The home page in `features/home/` belongs to the shell, together with the shared files in `components/`, `state/`, `server/`, `client/`, `app/navigation.ts`, `domain/team.ts`, `domain/chat.ts`, `domain/work-status.ts`, `data/team.ts`, `data/presets.ts` and `data/demo-clock.ts`; in those, a workstream adds and does not rewrite. Something only one feature needs belongs in that feature's folder. A new server route goes under `app/api/<feature>/`.
+
+## Deploying
+
+The app deploys to Vercel, or to any host that runs Next.js, with `web` as the root directory and `ANTHROPIC_API_KEY` set as an environment variable of the host instead of a `.env` file. The chat route has no login in front of it, so anyone who knows the address of a public deployment can spend the key's budget. For the demo, run it locally or keep the address private.
