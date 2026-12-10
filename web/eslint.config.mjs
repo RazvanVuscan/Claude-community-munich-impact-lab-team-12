@@ -115,6 +115,11 @@ const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
   ...layerConfigs,
+  // The demo video recorder is a plain Node script run outside the app (see demo-video/README.md).
+  {
+    files: ["demo-video/**/*.cjs"],
+    rules: { "@typescript-eslint/no-require-imports": "off" },
+  },
   // Override default ignores of eslint-config-next.
   globalIgnores([
     // Default ignores of eslint-config-next:
