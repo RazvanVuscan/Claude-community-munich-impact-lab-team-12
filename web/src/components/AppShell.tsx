@@ -7,7 +7,7 @@ import { NAV_ITEMS, navItemFor } from "@/app/navigation";
 import { DEMO_PRESETS, type DemoPreset } from "@/data/presets";
 import { TEAM, roleById } from "@/data/team";
 import { viewerFromKey, viewerKey } from "@/domain/team";
-import { canOpen } from "@/domain/visibility";
+import { canOpen, isKnownPath } from "@/domain/visibility";
 import { useDemoPreset, useStateLoaded, useViewer } from "@/state/store";
 import { ThemeSwitch } from "./ThemeSwitch";
 import { Card } from "./ui";
@@ -98,7 +98,8 @@ function RouteGuard({ children }: { children: ReactNode }) {
     const id = decodeURIComponent(window.location.hash.slice(1));
     if (id) document.getElementById(id)?.scrollIntoView();
   }, []);
-  return canOpen(viewer, pathname) ? children : <NotInThisView />;
+  // An unknown address renders Next's not-found page (app/not-found.tsx), which shows nothing from the state.
+  return !isKnownPath(pathname) || canOpen(viewer, pathname) ? children : <NotInThisView />;
 }
 
 function NotInThisView() {

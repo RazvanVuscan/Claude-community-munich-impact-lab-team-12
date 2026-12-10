@@ -8,6 +8,7 @@ import {
   canOpen,
   canSeeSkillMap,
   canSeeTeamResults,
+  isKnownPath,
   participantOf,
   type ViewerKind,
 } from "@/domain/visibility";
@@ -122,6 +123,15 @@ describe("screens are closed by default", () => {
 
   it.each(VIEWER_KINDS)("lets /learning-path follow the skill map's rule for the %s", (kind) => {
     expect(canOpen(VIEWERS[kind], "/learning-path")).toBe(canOpen(VIEWERS[kind], "/skill-map"));
+  });
+
+  it("tells an address with no page apart from a screen hidden from this view", () => {
+    for (const path of ["/", "/team", "/team/", "/learning-path", "/skill-map#learning-path"]) {
+      expect(isKnownPath(path), path).toBe(true);
+    }
+    for (const path of ["/nope", "/settings", "/hackathon/unknown", "/constructor"]) {
+      expect(isKnownPath(path), path).toBe(false);
+    }
   });
 });
 

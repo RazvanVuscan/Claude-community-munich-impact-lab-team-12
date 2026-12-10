@@ -31,7 +31,7 @@ function evidenceCount(state: AppState, participantId?: ParticipantId): number {
 function confirmedSync(state: AppState, cycleId: string): AppState {
   const cycle = HACKATHON_PLAN.cycle(cycleId);
   if (!cycle) throw new Error(`No cycle ${cycleId}`);
-  let s = startSync(state, newRecord(state.hackathon, cycle, AT));
+  let s = startSync(state, newRecord(state.hackathon, cycle, AT), SYNC_DAY);
   s = decideOnResult(s, cycleId, "p-jonas", { verdict: "accepted", approverId: "p-tomasz" }, AT, SYNC_DAY);
   s = approveMerge(s, cycleId, "p-jonas", "p-tomasz", AT, SYNC_DAY);
   s = changeSyncRecord(s, cycleId, (r) => ({ ...r, stepIndex: SYNC_STEPS.length - 1 }), SYNC_DAY);
@@ -72,21 +72,30 @@ describe("the sync", () => {
   });
 
   it("does not close before the facilitator confirmed the tasks", () => {
-    const s = startSync(createSeedState("after"), newRecord(createSeedState("after").hackathon, DAY_CYCLES[2], AT));
+    const s = startSync(createSeedState("after"), newRecord(createSeedState("after").hackathon, DAY_CYCLES[2], AT), SYNC_DAY);
     expect(closeSyncAndContinue(s, "cycle-3", AT, SYNC_DAY)).toBe(s);
   });
 
-  it("moves the team to the next cycle, and never back from an earlier cycle's sync", () => {
+  it("moves the team to the next cycle, one cycle at a time", () => {
     const after = createSeedState("after");
     expect(after.hackathon.currentCycleId).toBe("cycle-3");
-    const earlier = closeSyncAndContinue(confirmedSync(after, "cycle-1"), "cycle-1", AT, SYNC_DAY);
-    expect(earlier.hackathon.currentCycleId).toBe("cycle-3");
     const current = closeSyncAndContinue(confirmedSync(after, "cycle-3"), "cycle-3", AT, SYNC_DAY);
     expect(current.hackathon.currentCycleId).toBe("cycle-4");
   });
 
+  it("starts only the sync after the team's current cycle, so no sync moves the team back or skips ahead", () => {
+    const after = createSeedState("after");
+    for (const cycleId of ["cycle-1", "cycle-2", "cycle-5"]) {
+      const cycle = HACKATHON_PLAN.cycle(cycleId);
+      expect(startSync(after, newRecord(after.hackathon, cycle, AT), SYNC_DAY)).toBe(after);
+      const closed = closeSyncAndContinue(confirmedSync(after, cycleId), cycleId, AT, SYNC_DAY);
+      expect(closed.hackathon.currentCycleId).toBe("cycle-3");
+      expect(evidenceCount(closed)).toBe(evidenceCount(after));
+    }
+  });
+
   it("merges only when the named approver approves", () => {
-    const s0 = startSync(createSeedState("after"), newRecord(createSeedState("after").hackathon, DAY_CYCLES[2], AT));
+    const s0 = startSync(createSeedState("after"), newRecord(createSeedState("after").hackathon, DAY_CYCLES[2], AT), SYNC_DAY);
     const s = decideOnResult(s0, "cycle-3", "p-jonas", { verdict: "accepted", approverId: "p-tomasz" }, AT, SYNC_DAY);
     expect(approveMerge(s, "cycle-3", "p-jonas", "p-mara", AT, SYNC_DAY)).toBe(s);
     expect(approveMerge(s, "cycle-3", "p-jonas", "p-jonas", AT, SYNC_DAY)).toBe(s);
@@ -98,7 +107,7 @@ describe("the sync", () => {
   });
 
   it("lets nobody approve their own result", () => {
-    const s = startSync(createSeedState("after"), newRecord(createSeedState("after").hackathon, DAY_CYCLES[2], AT));
+    const s = startSync(createSeedState("after"), newRecord(createSeedState("after").hackathon, DAY_CYCLES[2], AT), SYNC_DAY);
     expect(decideOnResult(s, "cycle-3", "p-jonas", { verdict: "accepted", approverId: "p-jonas" }, AT, SYNC_DAY)).toBe(s);
   });
 

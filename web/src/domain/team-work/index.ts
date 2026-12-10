@@ -20,6 +20,7 @@ export {
   changeSyncRecord,
   closeSyncAndContinue,
   decideOnResult,
+  isTeamsCycle,
   startSync,
   type SyncDay,
 } from "./sync-work";

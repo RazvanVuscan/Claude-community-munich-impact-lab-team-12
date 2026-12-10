@@ -26,9 +26,18 @@ export interface SyncDay {
   personName: (id: ParticipantId) => string;
 }
 
-/** Starts the sync for the record's cycle, unless it has already started. */
-export function startSync(state: AppState, record: SyncRecord): AppState {
-  if (state.sync.records[record.cycleId]) return state;
+/**
+ * Whether a cycle is the one the team is on. Only the sync after that cycle
+ * can start or close: an earlier one was passed without a sync, and a later
+ * one waits until the team gets there, so a sync never skips a cycle.
+ */
+export function isTeamsCycle(state: AppState, cycleId: string, day: SyncDay): boolean {
+  return day.cycleIndex(cycleId) === day.cycleIndex(state.hackathon.currentCycleId);
+}
+
+/** Starts the sync for the team's current cycle, unless it has already started. */
+export function startSync(state: AppState, record: SyncRecord, day: SyncDay): AppState {
+  if (state.sync.records[record.cycleId] || !isTeamsCycle(state, record.cycleId, day)) return state;
   return { ...state, sync: { ...state.sync, records: { ...state.sync.records, [record.cycleId]: record } } };
 }
 
@@ -70,11 +79,12 @@ export function approveMerge(state: AppState, cycleId: string, participantId: Pa
  * Closes a confirmed sync and continues the day, in one change: the sync's
  * evidence goes to the skill maps, the sync becomes read-only, and the team
  * moves to the next cycle unless it is already there or further. Because a
- * closed sync cannot close again, its evidence is written once.
+ * closed sync cannot close again, its evidence is written once. Only the sync
+ * after the team's current cycle closes, so the team moves one cycle at a time.
  */
 export function closeSyncAndContinue(state: AppState, cycleId: string, at: string, day: SyncDay): AppState {
   const record = openRecord(state.sync, cycleId);
-  if (!record?.confirmedAt) return state;
+  if (!record?.confirmedAt || !isTeamsCycle(state, cycleId, day)) return state;
   const next = day.nextCycleId(cycleId);
   const movesTeam = next !== null && day.cycleIndex(next) > day.cycleIndex(state.hackathon.currentCycleId);
   return {
