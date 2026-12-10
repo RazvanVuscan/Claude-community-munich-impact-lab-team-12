@@ -1,5 +1,6 @@
 import { Card } from "@/components/ui";
 import { roleById } from "@/data/team";
+import { DayTimeline } from "./DayTimeline";
 import { isFocus, type TemplateFocus } from "./learning-areas";
 import type { Difficulty, HackathonTemplate } from "./types";
 
@@ -19,7 +20,7 @@ export function TemplateCard({ template, focus, active }: { template: HackathonT
       <div className="flex flex-wrap items-center gap-2 text-xs font-medium">
         <span className={`rounded-full px-2.5 py-0.5 ${DIFFICULTY_COLOURS[template.difficulty]}`}>{template.difficulty}</span>
         <span className="text-stone-500">
-          {template.cycles} cycles, about {template.minutes} min
+          Full day, {template.cycles} cycles, 09:00 to 17:00
         </span>
         {active ? <span className="ml-auto rounded-full bg-indigo-600 px-2.5 py-0.5 text-white">Playing today</span> : null}
       </div>
@@ -66,6 +67,11 @@ export function TemplateCard({ template, focus, active }: { template: HackathonT
       </dl>
 
       <details className="mt-4 text-sm">
+        <summary className="cursor-pointer font-medium text-indigo-700">Day plan: every cycle&apos;s learning unit and project slice</summary>
+        <DayTimeline slices={template.slices} />
+      </details>
+
+      <details className="mt-3 text-sm">
         <summary className="cursor-pointer font-medium text-indigo-700">Work per role</summary>
         <ul className="mt-2 space-y-1.5">
           {template.pieces.map((piece) => (

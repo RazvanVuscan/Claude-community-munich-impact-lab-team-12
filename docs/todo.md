@@ -25,8 +25,12 @@ So the first task of the entry interview and the first task of the hackathon cyc
 
 - [x] Write evidence to the skill map when a task is handed in. Done when handing in a task adds evidence to `current` for exactly the task's `fieldIds` with `withWorkEvidence`, at the level the work showed, the way the seed data does.
 - [ ] Let Claude assess the level that handed-in work shows. Done when handing in a role task or finishing a practice task asks Claude, with `askClaudeJson`, which level the result shows per field, and passes that to `withWorkEvidence` instead of `levelShownByWork()`'s one level up, so live work can raise a level correction the way the seeded one does.
-- [ ] Show the quiz of each learning unit. Done when a participant can answer it once per cycle and the answer is stored in `hackathon.quizAnswers`.
+- [ ] Show the quiz of each learning unit. Done when a participant can answer it once per cycle and the answer is stored in `hackathon.quizAnswers`. Only cycles 1 to 3 have a quiz (in `data/hackathon.ts`); the units of cycles 4 to 6 in `features/hackathon/day-structure.ts` need one first.
 - [ ] Let the facilitator move the team to the next cycle. Done when the facilitator's button changes `hackathon.currentCycleId` and every participant's view opens on the new cycle.
+- [ ] Seed the afternoon of the day. Done when the "after" preset has handed-in runs for cycles 4 to 6, opens on cycle 6, and the learning path still targets fields that are open after the whole day; the seeded practice tasks only target fields still open, so seeding more evidence changes which tasks each path gets.
+- [ ] Narrow the fields a cycle 4 task trains. Done when handing in a cycle 4 task adds evidence to the fields of the role's own learning unit, not to every field of the role's piece (for the Mars Canteen product owner that is six fields at once).
+- [ ] Show the whole day on the skill map's route. Done when `features/skill-map/HackathonRoute.tsx` lists all six cycles from the day structure instead of the three seeded ones.
+- [ ] Log the sync decisions. Done when the decisions taken in the sync after cycles 4 and 5 are saved and readable by the team; today the checklist ticks are local only.
 - [ ] Show teammates' handed-in results. Done when a participant in cycle 3 can read every result handed in during cycles 1 and 2.
 - [ ] Show what Claude did per role, not only counts. Done when the shared "How each role is using Claude" view shows each role's last result next to its prompt count.
 - [ ] Add the feedback survey at the end of the hackathon. Done when every participant can answer a short survey, every free-text answer has the button for speaking instead of typing, and the answers appear only as team totals.
@@ -54,7 +58,8 @@ So the first task of the entry interview and the first task of the hackathon cyc
 ## Templates
 
 - [ ] Let the facilitator choose a template for the team. Done when choosing one on the templates screen sets the challenge the hackathon screen runs, and the "Playing today" mark follows the choice.
-- [ ] Derive the remaining templates' role pieces from real cycle data. Done when every template has cycles and role tasks like `data/hackathon.ts`, and its card is computed from them the way the Mars Canteen card is.
+- [ ] Derive the remaining templates' role pieces from their slices. Done when every template's role pieces and fields are computed from its slices and day tasks (`features/templates/slices.ts`, `features/hackathon/day-tasks.ts`) the way the Mars Canteen card is computed from `data/hackathon.ts`, and no piece is written by hand.
+- [ ] Move the day's shared types into `domain/`. Done when `DayCycle`, `TemplateSlices` and `SLICE_ROLE_OF` live in `domain/`, so `features/hackathon/` and `features/templates/` no longer import from each other's folders.
 
 ## Out of scope for the prototype
 
