@@ -1,33 +1,38 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { canView } from "@/app/navigation";
 import { PageHeader, StubNote } from "@/components/ui";
 import { SKILL_AREAS } from "@/data/fields";
 import { TEAM } from "@/data/team";
+import { useSlice, useViewer } from "@/state/store";
 import { ACTIVE_TEMPLATE_ID, TEMPLATES } from "./catalogue";
 import { CoverageTable } from "./CoverageTable";
-import { templateFocus } from "./learning-areas";
-import { recommend, teamBaseline } from "./recommend";
+import { focusesOnArea, templateFocus, type TemplateRow } from "./learning-areas";
+import { shortlist } from "./recommend";
 import { Shortlist } from "./Shortlist";
 import { TemplateCard } from "./TemplateCard";
-import { useAppState } from "@/state/store";
 
-const ROWS = TEMPLATES.map((template) => ({ template, focus: templateFocus(template) }));
+const ROWS: TemplateRow[] = TEMPLATES.map((template) => ({ template, focus: templateFocus(template) }));
 
 /**
  * The menu of hackathon templates the facilitator picks from. Every template
  * shows which skill map areas it trains, worked out from the role pieces.
+ *
+ * The shortlist is built from every entry map, private ones included, so it is
+ * a team-level result: it follows the visibility of the team results screen.
  */
 export function TemplatesScreen() {
   const [areaId, setAreaId] = useState<string | null>(null);
-  const { skillMaps } = useAppState();
-  const entryMaps = useMemo(
-    () => Object.fromEntries(TEAM.participants.map((p) => [p.id, skillMaps.byParticipant[p.id]?.entry ?? null])),
-    [skillMaps],
-  );
-  const picks = recommend(TEMPLATES, TEAM.participants, entryMaps);
-  const baseline = teamBaseline(TEAM.participants, entryMaps);
-  const shown = areaId ? ROWS.filter(({ focus }) => focus.main.some((touch) => touch.field.areaId === areaId)) : ROWS;
+  const [skillMaps] = useSlice("skillMaps");
+  const { viewer } = useViewer();
+  const seesTeamResults = canView("/team", viewer.kind);
+  const picks = useMemo(() => {
+    if (!seesTeamResults) return null;
+    const entryMaps = Object.fromEntries(TEAM.participants.map((p) => [p.id, skillMaps.byParticipant[p.id]?.entry ?? null]));
+    return shortlist(TEMPLATES, TEAM.participants, entryMaps);
+  }, [seesTeamResults, skillMaps]);
+  const shown = areaId ? ROWS.filter(({ focus }) => focusesOnArea(focus, areaId)) : ROWS;
 
   return (
     <>
@@ -35,9 +40,9 @@ export function TemplatesScreen() {
         title="Hackathon templates"
         intro="Fun challenges the platform provides, each with its own piece of work for every role. Pick one by what the team should learn."
       />
-      <Shortlist teamName={TEAM.name} picks={picks} baseline={baseline} />
+      {picks ? <Shortlist teamName={TEAM.name} shortlist={picks} /> : null}
       <div className="mb-5 flex flex-wrap items-center gap-2 text-sm">
-        <span className="text-stone-500">Main learning area:</span>
+        <span className="text-stone-500">Focus area:</span>
         {[{ id: null, label: "All" }, ...SKILL_AREAS].map((area) => (
           <button
             key={area.id ?? "all"}

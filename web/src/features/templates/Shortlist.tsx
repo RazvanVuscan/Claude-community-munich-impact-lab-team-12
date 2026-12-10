@@ -1,8 +1,9 @@
 import { Card } from "@/components/ui";
-import type { Recommendation, TeamBaseline } from "./recommend";
+import type { Shortlist as ShortlistData } from "./recommend";
 
 /** The top challenges for the team, from its entry interviews, each with the reason it was picked. */
-export function Shortlist({ teamName, picks, baseline }: { teamName: string; picks: Recommendation[]; baseline: TeamBaseline }) {
+export function Shortlist({ teamName, shortlist }: { teamName: string; shortlist: ShortlistData }) {
+  const { standing, picks } = shortlist;
   if (!picks.length) {
     return (
       <Card title={`Recommended for ${teamName}`} className="mb-6">
@@ -14,8 +15,9 @@ export function Shortlist({ teamName, picks, baseline }: { teamName: string; pic
   return (
     <Card title={`Recommended for ${teamName}`} className="mb-6">
       <p className="mb-4 text-sm text-stone-500">
-        Based on {baseline.mapped} of {baseline.total} entry interviews. Challenges score higher when each role&apos;s work trains fields where that
-        person is still open or tried. No one is named here.
+        Based on {standing.mapped} of {standing.total} entry interviews. Challenges score higher when each role&apos;s work trains fields where
+        that person is still open or tried. Built from every entry map, shared or private, so like the team results it names no one and only
+        the facilitator and the L&amp;D manager see it.
       </p>
       <ol className="grid gap-3 lg:grid-cols-3">
         {picks.map((pick, i) => (
@@ -28,17 +30,21 @@ export function Shortlist({ teamName, picks, baseline }: { teamName: string; pic
               {pick.template.title}
             </a>
             <p className="mt-1 text-sm text-stone-600">{pick.reason}</p>
-            {pick.gapFields.length ? (
-              <p className="mt-auto pt-3 text-xs font-medium text-stone-500">Team gaps it trains</p>
-            ) : null}
-            {pick.gapFields.length ? (
-              <ul className="mt-1 flex flex-wrap gap-1">
-                {pick.gapFields.map((gap) => (
-                  <li key={gap.label} title={`${gap.weak} of ${baseline.mapped} people are still open or tried here`} className="rounded-md bg-amber-50 px-2 py-0.5 text-xs text-amber-900">
-                    {gap.label} <span className="tabular-nums text-amber-700">{gap.weak}/{baseline.mapped}</span>
-                  </li>
-                ))}
-              </ul>
+            {pick.fieldsToLearn.length ? (
+              <>
+                <p className="mt-auto pt-3 text-xs font-medium text-stone-500">Still open or tried for most of the team</p>
+                <ul className="mt-1 flex flex-wrap gap-1">
+                  {pick.fieldsToLearn.map(({ touch, notYetSolid }) => (
+                    <li
+                      key={touch.field.id}
+                      title={`${notYetSolid} of ${standing.mapped} people are still open or tried here`}
+                      className="rounded-md bg-amber-50 px-2 py-0.5 text-xs text-amber-900"
+                    >
+                      {touch.field.label} <span className="tabular-nums text-amber-700">{notYetSolid}/{standing.mapped}</span>
+                    </li>
+                  ))}
+                </ul>
+              </>
             ) : null}
           </li>
         ))}

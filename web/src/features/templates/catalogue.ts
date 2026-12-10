@@ -1,17 +1,20 @@
 import { HACKATHON } from "@/data/hackathon";
 import type { Hackathon } from "@/domain/hackathon";
+import type { FieldId } from "@/domain/skill-map";
 import type { RoleId } from "@/domain/team";
 import type { HackathonTemplate, RolePiece } from "./types";
 
 /**
  * The challenge the demo team plays today, read from the hackathon data so
- * the catalogue cannot drift from what runs. Each role's piece is its three
- * cycle tasks, and its fields are every field those tasks target.
+ * the catalogue cannot drift from what runs. Each role's piece is its role
+ * tasks across the cycles, and its fields are every field those tasks target.
+ * Only the difficulty and "best for" are editorial, since the hackathon data
+ * has no such notion.
  */
 function fromHackathon(hackathon: Hackathon): HackathonTemplate {
-  const byRole = new Map<RoleId, { titles: string[]; fieldIds: Set<string> }>();
+  const byRole = new Map<RoleId, { titles: string[]; fieldIds: Set<FieldId> }>();
   for (const task of hackathon.cycles.flatMap((cycle) => cycle.tasks)) {
-    const piece = byRole.get(task.roleId) ?? { titles: [], fieldIds: new Set<string>() };
+    const piece = byRole.get(task.roleId) ?? { titles: [], fieldIds: new Set<FieldId>() };
     piece.titles.push(task.title);
     task.fieldIds.forEach((id) => piece.fieldIds.add(id));
     byRole.set(task.roleId, piece);
@@ -25,8 +28,8 @@ function fromHackathon(hackathon: Hackathon): HackathonTemplate {
     id: hackathon.id,
     title: hackathon.challenge.title,
     pitch: hackathon.challenge.pitch,
-    deliverable: hackathon.challenge.goal,
-    level: "Starter",
+    demo: hackathon.challenge.goal,
+    difficulty: "Starter",
     cycles: hackathon.cycles.length,
     minutes: hackathon.cycles.reduce((sum, cycle) => sum + cycle.minutes, 0),
     bestFor: "A first hackathon: every cycle teaches one habit, from briefing to handing over.",
@@ -34,7 +37,7 @@ function fromHackathon(hackathon: Hackathon): HackathonTemplate {
   };
 }
 
-type PieceSeed = [roleId: RoleId, work: string, fieldIds: string[]];
+type PieceSeed = [roleId: RoleId, work: string, fieldIds: FieldId[]];
 
 function pieces(seeds: PieceSeed[]): RolePiece[] {
   return seeds.map(([roleId, work, fieldIds]) => ({ roleId, work, fieldIds }));
@@ -46,8 +49,8 @@ const MORE_TEMPLATES: HackathonTemplate[] = [
     id: "dragon-insurance",
     title: "Dragon Insurance Co.",
     pitch: "Dragons are back, and so are the claims: scorched barns, missing sheep, one melted bridge. Your team launches the first insurance policy for dragon owners, priced from ten years of messy claim records.",
-    deliverable: "A priced policy and a claim form, defended against the board's toughest questions.",
-    level: "Intermediate",
+    demo: "A priced policy and a claim form, defended against the board's toughest questions.",
+    difficulty: "Intermediate",
     cycles: 3,
     minutes: 95,
     bestFor: "Teams that already brief Claude well and now need to trust its numbers less.",
@@ -63,8 +66,8 @@ const MORE_TEMPLATES: HackathonTemplate[] = [
     id: "time-travel-agency",
     title: "Time-Travel Travel Agency",
     pitch: "Tourist trips to 1850 open next season. Every role works on a different leg of the journey, and nothing works unless the legs connect.",
-    deliverable: "A bookable trip from first click to safe return, shown end to end in the demo.",
-    level: "Advanced",
+    demo: "A bookable trip from first click to safe return, shown end to end in the demo.",
+    difficulty: "Advanced",
     cycles: 4,
     minutes: 120,
     bestFor: "Teams that work well alone and need to practise handing over and planning in hours.",
@@ -80,8 +83,8 @@ const MORE_TEMPLATES: HackathonTemplate[] = [
     id: "robot-pet-rescue",
     title: "Robot Pet Rescue Desk",
     pitch: "Ten thousand robot dogs got a bad update overnight and now bark in Morse code. Your team runs the support desk that gets them home safely.",
-    deliverable: "A working support playbook with reusable prompts, tried on twenty real-looking tickets.",
-    level: "Intermediate",
+    demo: "A working support playbook with reusable prompts, tried on twenty real-looking tickets.",
+    difficulty: "Intermediate",
     cycles: 3,
     minutes: 90,
     bestFor: "Teams ready to make Claude part of daily work, not a one-off chat.",
@@ -97,8 +100,8 @@ const MORE_TEMPLATES: HackathonTemplate[] = [
     id: "haunted-hotel",
     title: "The Haunted Hotel Relaunch",
     pitch: "A grand hotel has 400 one-star reviews, most of them about a ghost in room 13. The owners want to relaunch it in six weeks, ghost included.",
-    deliverable: "A relaunch plan and the first marketing page, based on what guests actually wrote.",
-    level: "Starter",
+    demo: "A relaunch plan and the first marketing page, based on what guests actually wrote.",
+    difficulty: "Starter",
     cycles: 3,
     minutes: 85,
     bestFor: "A gentle start for teams new to Claude, with lots of material to analyse.",
@@ -114,8 +117,8 @@ const MORE_TEMPLATES: HackathonTemplate[] = [
     id: "zero-gravity-festival",
     title: "Zero-Gravity Music Festival",
     pitch: "A space station hosts a three-day music festival for 2,000 fans. Your team plans it in loops of an hour, with Claude carrying the long chores.",
-    deliverable: "A festival plan, a running order and a safety briefing, each reviewed by another role.",
-    level: "Advanced",
+    demo: "A festival plan, a running order and a safety briefing, each reviewed by another role.",
+    difficulty: "Advanced",
     cycles: 4,
     minutes: 120,
     bestFor: "Teams that want to rethink how they plan: hour-long loops instead of two-week sprints.",

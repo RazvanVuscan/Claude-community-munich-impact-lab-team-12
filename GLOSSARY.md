@@ -42,6 +42,18 @@ _Avoid_: workshop, training
 The deliberately fun problem the team builds a project for during the hackathon, never an item from its real backlog.
 _Avoid_: use case, assignment
 
+**Template**:
+A challenge the platform offers ready to run, with a role piece for every role, a difficulty (starter, intermediate or advanced) and the fields it trains. The facilitator picks one for the team.
+_Avoid_: scenario, use case
+
+**Role piece**:
+The work one role does across all cycles of a template, and the fields that work targets. In the hackathon it is played as one role task per cycle.
+_Avoid_: assignment
+
+**Focus field**:
+A field that two or more role pieces of a template practise. The areas of its focus fields are the template's focus areas.
+_Avoid_: main learning area
+
 **Cycle**:
 One short round of the hackathon: a learning unit followed by a role task for every role.
 _Avoid_: sprint, round, iteration
