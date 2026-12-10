@@ -24,20 +24,28 @@ function below(path, allow = []) {
   return `^${except}@/${escape(path)}(?:/|$)`;
 }
 
-function forbidLayers(from, layers) {
+function forbidLayers(from, layers, allow = []) {
   return layers.map((layer) => ({
-    regex: below(layer),
+    regex: below(layer, allow),
     message: `${from}/ must not import from ${layer}/. ${WHY}`,
   }));
 }
 
+const FORBIDDEN = {
+  domain: ["features", "components", "state", "app", "server", "client"],
+  data: ["features", "components", "state", "app"],
+  state: ["features", "components", "app"],
+};
+
 const LAYER_RULES = {
-  domain: forbidLayers("domain", ["features", "components", "state", "app", "server", "client"]),
-  data: forbidLayers("data", ["features", "components", "state", "app"]),
-  state: forbidLayers("state", ["features", "components", "app"]),
+  ...Object.fromEntries(Object.entries(FORBIDDEN).map(([from, layers]) => [from, forbidLayers(from, layers)])),
   client: [serverOnlyProtocol("client")],
   components: [serverOnlyProtocol("components")],
 };
+
+function testPatterns(layer) {
+  return FORBIDDEN[layer] ? forbidLayers(layer, FORBIDDEN[layer], TEST_FIXTURES) : LAYER_RULES[layer];
+}
 
 function serverOnlyProtocol(from) {
   return {
@@ -47,12 +55,12 @@ function serverOnlyProtocol(from) {
 }
 
 /** Files exactly `depth` folders below `root`, and the pattern stopping them climbing out. */
-function byDepth(root, patterns) {
+function byDepth(root, patterns, fileGlob = `*.{${SOURCE.join(",")}}`) {
   return Array.from({ length: MAX_DEPTH }, (_, i) => {
     const depth = i + 1;
     const dirs = "/*".repeat(depth - 1);
     return {
-      files: [`${root}${dirs}/*.{${SOURCE.join(",")}}`],
+      files: [`${root}${dirs}/${fileGlob}`],
       rules: {
         "no-restricted-imports": [
           "error",
@@ -86,43 +94,21 @@ const FEATURES = readdirSync(new URL("./src/features", import.meta.url), { withF
   .map((entry) => entry.name);
 
 /*
- * TEMPORARY: features/templates and features/hackathon import each other today.
- * These exact imports are allowed so lint passes; remove this list once the
- * hackathon plan module lands and the cycle is gone. Do not add to it.
+ * Tests may build the seeded state as a fixture, so a test file may also import
+ * state/app-state. Everything else about its layer still applies.
  */
-const TEMPORARY_FEATURE_IMPORTS = [
-  {
-    files: ["src/features/hackathon/TeamRoute.tsx"],
-    feature: "hackathon",
-    allow: ["@/features/templates/types"],
-  },
-  {
-    files: ["src/features/hackathon/day-tasks.ts"],
-    feature: "hackathon",
-    allow: ["@/features/templates/catalogue", "@/features/templates/types"],
-  },
-  {
-    files: [
-      "src/features/templates/DayTimeline.tsx",
-      "src/features/templates/catalogue.ts",
-      "src/features/templates/slices.ts",
-      "src/features/templates/types.ts",
-    ],
-    feature: "templates",
-    allow: ["@/features/hackathon/day-structure"],
-  },
-];
+const TEST_FIXTURES = ["@/state/app-state"];
+const TEST_FILES = "*.test.{ts,tsx}";
 
 const layerConfigs = [
   ...Object.entries(LAYER_RULES).flatMap(([layer, patterns]) => byDepth(`src/${layer}`, patterns)),
   ...FEATURES.flatMap((feature) =>
     byDepth(`src/features/${feature}`, otherFeatures(feature, FEATURES)),
   ),
-  // Top-level files of a feature sit at depth 1, which is where every temporary import lives.
-  ...TEMPORARY_FEATURE_IMPORTS.map(({ files, feature, allow }) => ({
-    files,
-    rules: byDepth(`src/features/${feature}`, otherFeatures(feature, FEATURES, allow))[0].rules,
-  })),
+  // Later objects replace the rule's options, so test files get their own complete set.
+  ...Object.entries(LAYER_RULES).flatMap(([layer]) =>
+    byDepth(`src/${layer}`, testPatterns(layer), TEST_FILES),
+  ),
 ];
 
 const eslintConfig = defineConfig([

@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { participantScreen } from "@/components/participantScreen";
 import { FIELDS, SKILL_AREAS } from "@/data/fields";
+import { HACKATHON_PLAN } from "@/data/hackathon-plan";
 import { ENTRY_PROFILES } from "@/data/seed-entry-profiles";
 import { TEAM, roleById } from "@/data/team";
 import { SKILL_LEVELS, levelIndex, levelOf, type FieldId, type ParticipantMaps, type SkillLevel, type SkillMap } from "@/domain/skill-map";
@@ -13,7 +14,7 @@ import { updateState, useAppState, useSlice } from "@/state/store";
 import { DATE_FORMAT, firstName, type Moment } from "./display";
 import { FieldDetail } from "./FieldDetail";
 import { FieldList } from "./FieldList";
-import { HackathonRoute, cycleOfField, routeFor } from "./HackathonRoute";
+import { HackathonRoute, routeFor } from "./HackathonRoute";
 import { HexMap, type TileMark } from "./HexMap";
 import { LevelCorrectionCard } from "./LevelCorrectionCard";
 import { LEVEL_TEXT, isToLearn, levelSummary } from "./levels";
@@ -82,7 +83,7 @@ function SkillMap({ participant }: { participant: Participant }) {
   const shown = (id: FieldId) => filter === "all" || (filter === "to-learn") === isToLearn(level(id));
 
   const route = routeFor(participant);
-  const firstCycle = cycleOfField(route);
+  const firstCycle = HACKATHON_PLAN.firstCycleTraining(participant.roleId);
   const marks: Record<FieldId, TileMark> = {};
   for (const field of FIELDS) {
     const change = levelChange(maps.entry, maps.current, field.id);

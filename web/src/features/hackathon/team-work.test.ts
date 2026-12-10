@@ -2,10 +2,10 @@ import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import { levelIndex, levelOf } from "@/domain/skill-map";
 import type { ParticipantId } from "@/domain/team";
-import { DAY_CYCLES, dayCycleById } from "@/features/hackathon/day-structure";
-import { ACTIVE_TEMPLATE, dayTask } from "@/features/hackathon/day-tasks";
-import { SYNC_STEPS, newRecord } from "@/features/hackathon/sync/model";
-import { SYNC_DAY } from "@/features/hackathon/sync/sync-day";
+import { DAY_CYCLES } from "@/data/hackathon-day";
+import { HACKATHON_PLAN } from "@/data/hackathon-plan";
+import { SYNC_STEPS, newRecord } from "./sync/model";
+import { SYNC_DAY } from "./sync/sync-day";
 import { createSeedState, type AppState } from "@/state/app-state";
 import {
   acceptLevelCorrection,
@@ -16,7 +16,7 @@ import {
   finishEntryInterview,
   handInRoleTask,
   startSync,
-} from "./index";
+} from "@/domain/team-work";
 
 const AT = "2026-12-10T12:00:00.000Z";
 
@@ -29,7 +29,7 @@ function evidenceCount(state: AppState, participantId?: ParticipantId): number {
 
 /** A sync for the cycle, run to the confirmed tasks: Jonas's result is accepted and merged by Tomasz. */
 function confirmedSync(state: AppState, cycleId: string): AppState {
-  const cycle = dayCycleById(cycleId);
+  const cycle = HACKATHON_PLAN.cycle(cycleId);
   if (!cycle) throw new Error(`No cycle ${cycleId}`);
   let s = startSync(state, newRecord(state.hackathon, cycle, AT));
   s = decideOnResult(s, cycleId, "p-jonas", { verdict: "accepted", approverId: "p-tomasz" }, AT, SYNC_DAY);
@@ -121,7 +121,7 @@ describe("the sync", () => {
 });
 
 describe("the participant's work", () => {
-  const task = dayTask(ACTIVE_TEMPLATE, DAY_CYCLES[0], "developer");
+  const task = HACKATHON_PLAN.roleTask(DAY_CYCLES[0], "developer");
 
   it("adds the evidence of a handed-in task once when it is handed in twice", () => {
     const start = createSeedState("start");
@@ -132,7 +132,7 @@ describe("the participant's work", () => {
 
   it("puts work from before the entry interview on the map, and the interview keeps it", () => {
     const start = createSeedState("start");
-    const maraTask = dayTask(ACTIVE_TEMPLATE, DAY_CYCLES[0], "product-owner");
+    const maraTask = HACKATHON_PLAN.roleTask(DAY_CYCLES[0], "product-owner");
     const handedIn = handInRoleTask(start, "p-mara", maraTask, "My result", AT);
     expect(handedIn.skillMaps.byParticipant["p-mara"].entry).toBeNull();
     expect(evidenceCount(handedIn, "p-mara")).toBe(maraTask.fieldIds.length);

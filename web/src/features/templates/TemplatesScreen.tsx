@@ -6,7 +6,7 @@ import { SKILL_AREAS } from "@/data/fields";
 import { TEAM } from "@/data/team";
 import { canSeeTeamResults } from "@/domain/visibility";
 import { useSlice, useViewer } from "@/state/store";
-import { ACTIVE_TEMPLATE_ID, TEMPLATES } from "./catalogue";
+import { ACTIVE_TEMPLATE_ID, TEMPLATES } from "@/data/templates";
 import { CoverageTable } from "./CoverageTable";
 import { focusesOnArea, templateFocus, type TemplateRow } from "./learning-areas";
 import { shortlist } from "./recommend";

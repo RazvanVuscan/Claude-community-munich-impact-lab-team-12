@@ -1,12 +1,5 @@
-import {
-  DAY_BLOCKS,
-  PROJECT_STEP_LABELS,
-  ROLE_UNITS,
-  SLICE_ROLES,
-  SYNC_CHECKLIST,
-  type DayCycle,
-  type TemplateSlices,
-} from "@/features/hackathon/day-structure";
+import { DAY_BLOCKS, PROJECT_STEP_LABELS, ROLE_UNITS, SLICE_ROLES, SYNC_CHECKLIST } from "@/data/hackathon-day";
+import type { DayCycle, TemplateSlices } from "@/domain/hackathon-day";
 
 /**
  * The fixed hackathon day with this template's project slice in every cycle:

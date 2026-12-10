@@ -1,18 +1,17 @@
 import { StatusPill } from "@/components/ui";
+import { HACKATHON_PLAN } from "@/data/hackathon-plan";
 import { TEAM, roleById } from "@/data/team";
 import { promptCount, runOf } from "@/domain/hackathon";
+import type { DayCycle } from "@/domain/hackathon-day";
 import type { Participant } from "@/domain/team";
-import type { HackathonTemplate } from "@/features/templates/types";
 import { useSlice } from "@/state/store";
-import type { DayCycle } from "./day-structure";
-import { dayTask } from "./day-tasks";
 
 /**
  * How each role is using Claude in this cycle, as one card per role on the
  * canvas. Hackathon work is shared team work, so the team and the facilitator
  * see this view; the L&D manager does not. The viewer's own card is ringed.
  */
-export function TeamRoute({ cycle, template, viewer }: { cycle: DayCycle; template: HackathonTemplate; viewer: Participant | null }) {
+export function TeamRoute({ cycle, viewer }: { cycle: DayCycle; viewer: Participant | null }) {
   const [hackathon] = useSlice("hackathon");
   return (
     <section aria-labelledby="team-route-title">
@@ -21,7 +20,7 @@ export function TeamRoute({ cycle, template, viewer }: { cycle: DayCycle; templa
       </h2>
       <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
         {TEAM.participants.map((p) => {
-          const task = dayTask(template, cycle, p.roleId);
+          const task = HACKATHON_PLAN.roleTask(cycle, p.roleId);
           const you = viewer?.id === p.id;
           const prompts = promptCount(hackathon, p.id);
           return (
