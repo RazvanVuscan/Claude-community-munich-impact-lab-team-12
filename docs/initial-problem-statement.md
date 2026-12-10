@@ -8,7 +8,7 @@ This hurts providers as much as their customers. By provider we mean the company
 
 We build a web platform that raises usage and adoption of AI in a team that already has it. It does so in two connected parts: a hackathon as the steep start, and a learning path that carries what the team learned into its real work. The provider sets the length of the learning path, and three months is the default.
 
-Both parts teach the same thing, an AI-native way of working. In this pattern people set the goals and review the results, Claude produces the drafts, and the team works in loops of hours instead of sprints of weeks.
+Both parts teach the same thing, an AI-native way of working. The pattern is role-based, so it describes for each role in the team how that role works with AI. We will define it in detail later.
 
 ### The hackathon
 
@@ -16,7 +16,7 @@ The platform runs a hackathon for an existing work team of roughly four to ten p
 
 The platform provides the challenge, which is deliberately a fun and engaging problem rather than an item from the team's real backlog. The project is designed around the AI-native pattern, so the team practises the pattern itself and not only the tool. The event runs in short cycles. Each cycle opens with a short learning unit, after which the team applies that concept to its hackathon project. The platform splits the work along people's real job roles, so every member uses AI for the kind of work they actually do, and nobody ends up on the sidelines.
 
-Claude is the only AI and is built directly into the platform. Participants sign in with the account they already hold with the provider. Because every interaction runs through the platform, it can show the team what Claude did and how each role used it.
+Claude is the only AI and is built directly into the platform. Participants sign in with the account they already hold with the provider. Before the hackathon starts, the platform resets that account to a clean state, so that everyone begins from the same point, and each participant can restore their original settings afterwards. Because every interaction runs through the platform, it can show the team what Claude did and how each role used it.
 
 ### The learning path
 
