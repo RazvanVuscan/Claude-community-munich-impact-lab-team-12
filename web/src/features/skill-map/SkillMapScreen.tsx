@@ -1,26 +1,29 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { participantScreen } from "@/components/participantScreen";
-import { FIELDS, SKILL_AREAS, fieldById, fieldsInArea } from "@/data/fields";
-import { HACKATHON } from "@/data/hackathon";
+import { FIELDS, SKILL_AREAS } from "@/data/fields";
+import { ENTRY_PROFILES } from "@/data/seed-entry-profiles";
 import { TEAM, roleById } from "@/data/team";
-import { runOf } from "@/domain/hackathon";
-import { levelIndex, levelOf, type FieldId, type ParticipantMaps, type SkillLevel, type SkillMap } from "@/domain/skill-map";
+import { SKILL_LEVELS, levelIndex, levelOf, type FieldId, type ParticipantMaps, type SkillLevel, type SkillMap } from "@/domain/skill-map";
 import { acceptCorrection, declineCorrection, keptInterviewLevel } from "@/domain/skill-map-evidence";
 import { withParticipant, type Participant } from "@/domain/team";
-import { useAppState, useSlice, useViewer } from "@/state/store";
-import { DATE, type Moment } from "./display";
+import { useAppState, useSlice } from "@/state/store";
+import { DATE_FORMAT, firstName, type Moment } from "./display";
 import { FieldDetail } from "./FieldDetail";
+import { FieldList } from "./FieldList";
+import { HackathonRoute, cycleOfField, routeFor } from "./HackathonRoute";
 import { HexMap, type TileMark } from "./HexMap";
 import { LevelCorrectionCard } from "./LevelCorrectionCard";
-import { LEVEL_TEXT, isGap, levelSummary } from "./levels";
-import { ENTRY_PROFILES } from "./profiles";
+import { LEVEL_TEXT, isToLearn, levelSummary } from "./levels";
+import { OtherPeople } from "./OtherPeople";
 import s from "./skill-map.module.css";
 
 export const SkillMapScreen = participantScreen(SkillMap);
 
-type Filter = "all" | "strengths" | "gaps";
+type Filter = "all" | "strengths" | "to-learn";
+
+const FILTER_LABEL: Record<Filter, string> = { all: "All", strengths: "Strengths", "to-learn": "To learn" };
 
 /**
  * Levels a field moved between the entry map and the latest one. Negative when
@@ -30,17 +33,9 @@ function levelChange(entry: SkillMap | null, current: SkillMap | null, fieldId: 
   return levelIndex(levelOf(current, fieldId)) - levelIndex(levelOf(entry, fieldId));
 }
 
-function firstName(participant: Participant) {
-  return participant.name.split(" ")[0];
-}
-
-/** The role task of each cycle for one role, numbered from 1. */
-function routeFor(participant: Participant) {
-  return HACKATHON.cycles.map((cycle, i) => ({
-    n: i + 1,
-    cycle,
-    task: cycle.tasks.find((t) => t.roleId === participant.roleId),
-  }));
+/** True once work has added evidence to any field since the entry interview, whether or not a level moved. */
+function hasWorkSinceEntry(maps: ParticipantMaps): boolean {
+  return FIELDS.some((f) => (maps.current?.[f.id]?.evidence.length ?? 0) > (maps.entry?.[f.id]?.evidence.length ?? 0));
 }
 
 function SkillMap({ participant }: { participant: Participant }) {
@@ -48,14 +43,19 @@ function SkillMap({ participant }: { participant: Participant }) {
   const { hackathon } = useAppState();
   const maps = skillMaps.byParticipant[participant.id];
   const role = roleById(participant.roleId);
-  const route = routeFor(participant);
 
-  const hasChanged = !!maps?.entry && FIELDS.some((f) => levelChange(maps.entry, maps.current, f.id) !== 0);
+  const hasToday = !!maps?.entry && hasWorkSinceEntry(maps);
   const [momentChoice, setMoment] = useState<Moment | null>(null);
-  const moment: Moment = hasChanged ? (momentChoice ?? "today") : "before";
+  const moment: Moment = hasToday ? (momentChoice ?? "today") : "before";
   const [filter, setFilter] = useState<Filter>("all");
   const [selected, setSelected] = useState<FieldId>(FIELDS[0].id);
   const [flash, setFlash] = useState<number | null>(null);
+
+  useEffect(() => {
+    if (flash === null) return;
+    const timer = setTimeout(() => setFlash(null), 1600);
+    return () => clearTimeout(timer);
+  }, [flash]);
 
   if (!maps?.entry) {
     return (
@@ -64,10 +64,11 @@ function SkillMap({ participant }: { participant: Participant }) {
           <p className={s.eyebrow}>
             {TEAM.name} · {role?.label}
           </p>
-          <h1 className={s.h1}>{firstName(participant)}&rsquo;s Claude map</h1>
+          <h1 className={s.h1}>{firstName(participant)}&rsquo;s skill map</h1>
           <p className={s.lead}>
             The map appears after the entry interview: it turns the conversation into levels, each backed by what you
-            said. Until then, open a teammate&rsquo;s pre-hackathon map to see what it will look like.
+            said. In this demo, the row below opens a teammate&rsquo;s map as that teammate, so you can see what yours
+            will look like; teammates only ever see the maps their owners chose to share.
           </p>
           <OtherPeople current={participant.id} />
         </header>
@@ -77,26 +78,25 @@ function SkillMap({ participant }: { participant: Participant }) {
 
   const map: SkillMap | null = moment === "before" ? maps.entry : maps.current;
   const level = (id: FieldId): SkillLevel => levelOf(map, id);
-  const passes = (id: FieldId) =>
-    filter === "all" ? true : filter === "gaps" ? isGap(level(id)) : !isGap(level(id));
+  const shown = (id: FieldId) => filter === "all" || (filter === "to-learn") === isToLearn(level(id));
 
-  const cycleOfField: Record<FieldId, number> = {};
-  for (const step of route) {
-    for (const id of step.task?.fieldIds ?? []) cycleOfField[id] ??= step.n;
-  }
-
+  const route = routeFor(participant);
+  const firstCycle = cycleOfField(route);
   const marks: Record<FieldId, TileMark> = {};
   for (const field of FIELDS) {
     const change = levelChange(maps.entry, maps.current, field.id);
-    const changeBadge = change > 0 ? `+${change}` : change < 0 ? `\u2212${-change}` : undefined;
-    const badge = moment === "today" ? changeBadge : cycleOfField[field.id]?.toString();
-    marks[field.id] = { badge, dim: !passes(field.id) };
+    const changeBadge = change > 0 ? `+${change}` : change < 0 ? `−${-change}` : undefined;
+    const badge = moment === "today" ? changeBadge : firstCycle[field.id]?.toString();
+    marks[field.id] = { badge, dim: !shown(field.id) };
   }
+  const selectedCycle = firstCycle[selected];
+  const selectedTask = route.find((r) => r.n === selectedCycle)?.task;
 
   const allLevels = FIELDS.map((f) => level(f.id));
-  const evidenceCount = FIELDS.reduce((sum, f) => sum + (map?.[f.id]?.evidence.length ?? 0), 0);
+  // An open field carries a note on what the person does today, which is not evidence for a level.
+  const evidenceCount = FIELDS.filter((f) => level(f.id) !== "open").reduce((sum, f) => sum + (map?.[f.id]?.evidence.length ?? 0), 0);
   const fog = allLevels.filter((l) => l === "open").length;
-  const profile = ENTRY_PROFILES[participant.id];
+  const profile = moment === "before" ? ENTRY_PROFILES[participant.id] : undefined;
   const interviewAt = Object.values(maps.entry)
     .flatMap((e) => e.evidence)
     .find((e) => e.source === "interview")?.at;
@@ -116,7 +116,6 @@ function SkillMap({ participant }: { participant: Participant }) {
   const goStep = (n: number) => {
     document.getElementById(`route-step-${n}`)?.scrollIntoView({ behavior: "smooth", block: "center" });
     setFlash(n);
-    setTimeout(() => setFlash((f) => (f === n ? null : f)), 1600);
   };
 
   return (
@@ -125,14 +124,14 @@ function SkillMap({ participant }: { participant: Participant }) {
         <div className="min-w-0 flex-1">
           <p className={s.eyebrow}>
             {moment === "before"
-              ? `Before the hackathon${interviewAt ? ` · entry interview ${DATE.format(new Date(interviewAt))}` : ""}`
+              ? `Before the hackathon${interviewAt ? ` · entry interview ${DATE_FORMAT.format(new Date(interviewAt))}` : ""}`
               : "Today · after the hackathon and the first practice weeks"}{" "}
             · {TEAM.name}
           </p>
-          <h1 className={s.h1}>{firstName(participant)}&rsquo;s Claude map</h1>
+          <h1 className={s.h1}>{firstName(participant)}&rsquo;s skill map</h1>
           <p className={s.lead}>
             {profile?.summary ??
-              "What you can already do with Claude, what you have tried and where fog still lies. Each tile is one skill."}
+              "What you can already do with Claude, what you have tried and where fog still lies. Each tile is one field."}
           </p>
           <ul className={s.facts} aria-label="Key figures">
             <li>
@@ -196,17 +195,17 @@ function SkillMap({ participant }: { participant: Participant }) {
               <button
                 type="button"
                 aria-pressed={moment === "today"}
-                disabled={!hasChanged}
-                title={hasChanged ? undefined : "Nothing has changed since the entry interview yet"}
+                disabled={!hasToday}
+                title={hasToday ? undefined : "No work has added evidence since the entry interview yet"}
                 onClick={() => setMoment("today")}
               >
                 Today
               </button>
             </div>
             <div className={s.seg} role="group" aria-label="Filter fields">
-              {(["all", "strengths", "gaps"] as const).map((f) => (
+              {(Object.keys(FILTER_LABEL) as Filter[]).map((f) => (
                 <button key={f} type="button" aria-pressed={filter === f} onClick={() => setFilter(f)}>
-                  {f === "all" ? "All" : f === "strengths" ? "Strengths" : "Gaps"}
+                  {FILTER_LABEL[f]}
                 </button>
               ))}
             </div>
@@ -224,117 +223,22 @@ function SkillMap({ participant }: { participant: Participant }) {
           map={map}
           entry={maps.entry}
           moment={moment}
-          cycle={cycleOfField[selected]}
-          cycleTitle={route.find((r) => r.n === cycleOfField[selected])?.task?.title}
+          step={selectedCycle && selectedTask ? { n: selectedCycle, title: selectedTask.title } : undefined}
           pending={maps.pendingCorrections.some((c) => c.fieldId === selected)}
           keptInterview={keptInterviewLevel(maps, selected)}
           onStep={goStep}
         />
       </section>
 
-      <section aria-labelledby="route-h">
-        <div className={s.sectionHead}>
-          <div>
-            <h2 id="route-h" className={s.h2}>
-              Route through the hackathon
-            </h2>
-            <p>
-              Each cycle has a short learning unit and one task for the {role?.label}. The chips are the fields that task
-              trains; a handed-in task adds evidence to exactly those fields.
-            </p>
-          </div>
-        </div>
-        <ol className={s.road}>
-          {route.map(({ n, cycle, task }) => {
-            const status = task ? runOf(hackathon, task.id, participant.id).status : "not-started";
-            const now = status !== "done" && hackathon.currentCycleId === cycle.id;
-            const cls = [status === "done" ? s.isDone : now ? s.isNow : "", flash === n ? s.flash : ""].join(" ");
-            return (
-              <li key={cycle.id} id={`route-step-${n}`} className={cls}>
-                <span className={s.n} aria-hidden="true">
-                  {n}
-                </span>
-                <div className={s.stepBody}>
-                  <div className={s.stepTitle}>
-                    <h3 className={s.h3}>{task?.title ?? cycle.title}</h3>
-                    <span className={`${s.tag} ${status === "done" ? s.tagDone : now ? s.tagNow : ""}`}>
-                      {status === "done" ? "handed in" : now ? "now" : status === "in-progress" ? "in progress" : "coming up"}
-                    </span>
-                    <span className="text-sm" style={{ color: "var(--muted)" }}>
-                      Cycle {n}: {cycle.title} · {cycle.minutes} min
-                    </span>
-                  </div>
-                  {task ? <p>{task.brief}</p> : null}
-                  {task ? (
-                    <ul className={s.closes} aria-label="Fields this task trains">
-                      {task.fieldIds.map((id) => (
-                        <li key={id}>
-                          <button type="button" onClick={() => select(id, true)}>
-                            {fieldById(id)?.label}
-                          </button>
-                        </li>
-                      ))}
-                    </ul>
-                  ) : null}
-                </div>
-              </li>
-            );
-          })}
-        </ol>
-        <div className={s.event}>
-          <span className={s.eventN} aria-hidden="true">
-            Demo
-          </span>
-          <div>
-            <h3 className={s.h3}>{HACKATHON.challenge.title}</h3>
-            <p className="m-0" style={{ color: "var(--muted)" }}>
-              {HACKATHON.challenge.goal}
-            </p>
-          </div>
-        </div>
-      </section>
+      <HackathonRoute
+        participant={participant}
+        roleLabel={role?.label}
+        hackathon={hackathon}
+        flash={flash}
+        onSelectField={(id) => select(id, true)}
+      />
 
-      <section aria-labelledby="inv-h">
-        <div className={s.sectionHead}>
-          <div>
-            <h2 id="inv-h" className={s.h2}>
-              All fields
-            </h2>
-            <p>The same fields as a list, by island. A click selects the field on the map.</p>
-          </div>
-        </div>
-        <div className={s.isles}>
-          {SKILL_AREAS.map((area) => {
-            const fields = fieldsInArea(area.id);
-            return (
-              <section key={area.id} className={s.isle}>
-                <h3 className={s.h3}>{area.label}</h3>
-                <p className="mb-2.5 mt-0.5 text-sm" style={{ color: "var(--muted)" }}>
-                  {levelSummary(fields.map((f) => level(f.id)))}
-                </p>
-                <ul>
-                  {fields.map((field) => {
-                    const l = level(field.id);
-                    const latest = map?.[field.id]?.evidence.at(-1)?.text ?? field.description;
-                    const cls = [s.row, field.id === selected ? s.rowSel : "", passes(field.id) ? "" : s.rowDim].join(" ");
-                    return (
-                      <li key={field.id}>
-                        <button type="button" className={cls} onClick={() => select(field.id, true)}>
-                          <span className={`${s.dot} ${s[`bg-${l}`]}`} aria-hidden="true" />
-                          <span>
-                            <span className={s.rowName}>{field.label}</span>
-                            <span className={s.rowText}>{latest}</span>
-                          </span>
-                        </button>
-                      </li>
-                    );
-                  })}
-                </ul>
-              </section>
-            );
-          })}
-        </div>
-      </section>
+      <FieldList map={map} selected={selected} shown={shown} onSelect={(id) => select(id, true)} />
 
       <footer className={s.foot}>
         <p className="m-0">
@@ -352,40 +256,12 @@ function SkillMap({ participant }: { participant: Participant }) {
 function Legend() {
   return (
     <ul className={s.legend}>
-      {(["strong", "solid", "tried", "open"] as const).map((l) => (
+      {[...SKILL_LEVELS].reverse().map((l) => (
         <li key={l}>
           <span className={`${s.sw} ${s[`bg-${l}`]}`} />
           {LEVEL_TEXT[l].label}
         </li>
       ))}
     </ul>
-  );
-}
-
-/** Demo helper: the "View as" switch in the header, as one row of people on this screen. */
-function OtherPeople({ current }: { current: string }) {
-  const { setViewer } = useViewer();
-  const { skillMaps } = useAppState();
-  return (
-    <div className={s.people}>
-      <span>Demo maps:</span>
-      {TEAM.participants.map((p) => {
-        const hasMap = !!skillMaps.byParticipant[p.id]?.entry;
-        const active = p.id === current;
-        return (
-          <button
-            key={p.id}
-            type="button"
-            className={`${s.person} ${active ? s.personActive : ""}`}
-            disabled={active}
-            title={hasMap ? undefined : "No map yet: the entry interview is still open"}
-            onClick={() => setViewer({ kind: "participant", participantId: p.id })}
-          >
-            {firstName(p)} <span className={s.personRole}>· {roleById(p.roleId)?.label}</span>
-            {hasMap ? null : " (no map yet)"}
-          </button>
-        );
-      })}
-    </div>
   );
 }

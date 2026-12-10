@@ -2,8 +2,9 @@ import type { ParticipantId } from "@/domain/team";
 
 /**
  * What the entry interview found about each demo participant beyond the field
- * levels: one sentence on where they start, and two figures for the header.
- * Names, companies and figures are invented for the demo.
+ * levels: one sentence on where they start, and two figures for the header of
+ * the skill map. It describes the entry map only, so the screen shows it for
+ * "Before". Names, companies and figures are invented for the demo.
  */
 export interface EntryProfile {
   summary: string;
@@ -45,7 +46,7 @@ export const ENTRY_PROFILES: Record<ParticipantId, EntryProfile> = {
   },
   "p-sophie": {
     summary:
-      "Uses Claude every month to read survey free text and draft SQL. Strong on analysis, open on everything that hands the work to others.",
+      "Uses Claude every month to read survey free text and draft SQL. Solid on analysis, open on everything that hands the work to others.",
     facts: [
       { value: "monthly", label: "survey summaries with Claude" },
       { value: "≈ 1 week", label: "from new question to answer" },

@@ -1,21 +1,20 @@
 import { SKILL_AREAS, fieldById } from "@/data/fields";
 import { levelOf, type FieldId, type SkillMap } from "@/domain/skill-map";
-import { DATE, SOURCE_LABEL, type Moment } from "./display";
-import { LEVEL_TEXT, isGap } from "./levels";
+import { DATE_FORMAT, SOURCE_LABEL, type Moment } from "./display";
+import { LEVEL_TEXT, isToLearn } from "./levels";
 import s from "./skill-map.module.css";
 
 /**
  * The panel under the map for the selected field: its level, every piece of
- * evidence behind it, the hackathon task that trains it and, for a gap, a
- * quick win.
+ * evidence behind it, the hackathon task that trains it and, for a field
+ * still to learn, a quick win.
  */
 export function FieldDetail({
   fieldId,
   map,
   entry,
   moment,
-  cycle,
-  cycleTitle,
+  step,
   pending,
   keptInterview,
   onStep,
@@ -24,8 +23,8 @@ export function FieldDetail({
   map: SkillMap | null;
   entry: SkillMap;
   moment: Moment;
-  cycle?: number;
-  cycleTitle?: string;
+  /** The hackathon cycle whose role task trains this field, if any. */
+  step?: { n: number; title: string };
   /** A level correction for this field waits for the participant's answer. */
   pending: boolean;
   /** The participant kept the interview level although work points lower. */
@@ -39,7 +38,7 @@ export function FieldDetail({
   const before = levelOf(entry, fieldId);
   const grew = moment === "today" && level !== before;
   const evidence = map?.[fieldId]?.evidence ?? [];
-  const gap = isGap(level);
+  const toLearn = isToLearn(level);
 
   return (
     <div className={s.detail} aria-live="polite">
@@ -68,22 +67,22 @@ export function FieldDetail({
               <span className={`${s.src} ${s[`src-${e.source}`] ?? ""}`}>{SOURCE_LABEL[e.source]}</span>
               <span>
                 {e.text}
-                <span className={s.evDate}>{DATE.format(new Date(e.at))}</span>
+                <span className={s.evDate}>{DATE_FORMAT.format(new Date(e.at))}</span>
               </span>
             </li>
           ))}
           {evidence.length === 0 ? <li className="text-sm">No evidence yet.</li> : null}
         </ul>
-        {cycle && cycleTitle ? (
+        {step ? (
           <>
-            <p className={s.k}>{moment === "before" && gap ? "Trained in the hackathon" : "Hackathon task"}</p>
-            <button type="button" className={s.steplink} onClick={() => onStep(cycle)}>
-              <span className={s.num}>{cycle}</span>
-              {cycleTitle}
+            <p className={s.k}>{moment === "before" && toLearn ? "Trained in the hackathon" : "Hackathon task"}</p>
+            <button type="button" className={s.steplink} onClick={() => onStep(step.n)}>
+              <span className={s.num}>{step.n}</span>
+              {step.title}
             </button>
           </>
         ) : null}
-        {gap ? (
+        {toLearn ? (
           <>
             <p className={`${s.k} mt-4`}>Quick win</p>
             <p className={s.v}>{field.quickWin}</p>

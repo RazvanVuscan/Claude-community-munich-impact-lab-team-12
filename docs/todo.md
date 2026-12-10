@@ -18,7 +18,7 @@ So the first task of the entry interview and the first task of the hackathon cyc
 
 ## Entry interview
 
-- [ ] Turn the transcript into the entry skill map with `askClaudeJson`. Done when finishing the interview fills `skillMaps.byParticipant[id].entry` and `current` with the same levels and one piece of evidence per field mentioned, every level resting on the interview, the levels match what was said, and lower work evidence on one of those fields afterwards raises a level correction.
+- [ ] Turn the transcript into the entry skill map with `askClaudeJson`. Done when finishing the interview fills `skillMaps.byParticipant[id].entry` and `current` with the same levels and one piece of evidence per field mentioned, every level resting on the interview, the levels match what was said, and lower work evidence on one of those fields afterwards raises a level correction. The interview also has to produce the participant's entry profile (one sentence and two figures, seeded today in `data/seed-entry-profiles.ts`); until it does, a live interview shows the seeded profile on the "Before" map.
 - [ ] End the interview on its own once Claude has enough. Done when Claude closes the conversation after it has covered every area of the map, and the "Finish interview" button is gone.
 
 ## Hackathon cycle

@@ -19,6 +19,10 @@ export function levelSummary(levels: SkillLevel[]): string {
     .join(" · ");
 }
 
-export function isGap(level: SkillLevel): boolean {
+/**
+ * True for a level still to learn: open or tried. The map's "To learn" filter
+ * and the quick wins use it; solid and strong count as strengths.
+ */
+export function isToLearn(level: SkillLevel): boolean {
   return level === "open" || level === "tried";
 }
