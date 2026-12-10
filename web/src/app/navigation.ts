@@ -1,0 +1,22 @@
+import type { Viewer } from "@/domain/team";
+
+/**
+ * The screens of the prototype in the order of the demo path. Each feature
+ * owns one route; a new screen is one more line here.
+ */
+export interface NavItem {
+  href: string;
+  label: string;
+  /** One sentence for the home page. */
+  summary: string;
+  /** Which views see the link. */
+  viewers: Array<Viewer["kind"]>;
+}
+
+export const NAV_ITEMS: NavItem[] = [
+  { href: "/interview", label: "Entry interview", summary: "A short chat with Claude that produces the first skill map.", viewers: ["participant"] },
+  { href: "/hackathon", label: "Hackathon", summary: "Short cycles: a learning unit, then a task for every role.", viewers: ["participant", "facilitator"] },
+  { href: "/skill-map", label: "Skill map", summary: "What a person can do, before and after, backed by evidence.", viewers: ["participant"] },
+  { href: "/learning-path", label: "Learning path", summary: "Practice tasks tied to the team's sprint, with feedback from Claude.", viewers: ["participant"] },
+  { href: "/team", label: "Team results", summary: "Adoption and skill growth at team level, without naming anyone.", viewers: ["facilitator", "lnd"] },
+];

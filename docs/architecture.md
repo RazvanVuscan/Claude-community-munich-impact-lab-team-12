@@ -1,0 +1,66 @@
+# Architecture of the Prototype
+
+This document describes how the prototype in `web/` is put together and where each part of the product plugs in. The product itself is described in [initial-problem-statement.md](initial-problem-statement.md); the open work is in [todo.md](todo.md).
+
+## What the prototype is
+
+The prototype is one clickable path through one team's hackathon, built on seeded demo data. It follows Team Kolibri, five people with five different roles, from the entry interview through the hackathon to the skill map and the learning path, and it has one team-level screen for the Learning and Development manager and the provider. Real accounts, the account reset and monitoring beyond that one screen are out of scope.
+
+Because there are no accounts, two controls in the header stand in for them. "View as" switches between the five participants, the facilitator and the L&D manager. "Demo data" loads one of two presets: the start of the hackathon, where the lead participant has not done the entry interview yet, and the state after the hackathon, where every task is handed in and the learning path is in its second week. Choosing a preset resets all data to it.
+
+## Stack
+
+The app is a Next.js 16 application with the App Router, TypeScript and Tailwind CSS 4. We chose it because one project then holds the screens and the server route that calls Claude, the API key stays on the server, and file-based routing gives every feature its own folder. This version of Next.js differs from older ones in places, so `web/AGENTS.md` points to the documentation shipped in `node_modules/next/dist/docs/`.
+
+There is no database. State lives in the browser and is saved to `localStorage`, which keeps the demo where it was after a reload and lets a second tab, such as the facilitator's view, follow along. The seed data is the same on every load.
+
+## Layout of `web/src`
+
+| Folder | Holds |
+| --- | --- |
+| `app/` | Routes. Each page only renders its feature's screen. `navigation.ts` lists the screens and who sees them. |
+| `app/api/claude/` | The server routes that call Claude. |
+| `features/<name>/` | One folder per feature: its screen, its prompts and anything only it needs. |
+| `domain/` | Types and pure functions, one file per feature slice. |
+| `data/` | Seeded demo data: the team, the skill map fields, the hackathon, and one seed file per slice. |
+| `state/` | The store: `app-state.ts` defines the state, `store.ts` the hooks. |
+| `server/` | `claude.ts`, the only module that talks to the Claude API. |
+| `client/` | Browser helpers that call the app's own routes. |
+| `components/` | Shared UI: the shell, the chat window and small building blocks. |
+
+## State
+
+`AppState` has one slice per feature: `interview`, `hackathon`, `skillMaps` and `learningPath`. A screen reads and changes its slice with `useSlice("hackathon")`, which returns the slice and an update function. The update function receives the latest slice, so it is safe to call after a streamed reply. `useViewer()` returns who is looking, and `useAppState()` returns everything for screens that combine slices, such as the team results.
+
+The skill map is the contract between the features. The interview writes the baseline to `skillMaps.byParticipant[id].entry`, the hackathon and the learning path add evidence to `current` with `withEvidence()` from `domain/skill-map.ts`, and the skill map and team screens only read. A level only moves up, and every level carries the evidence behind it.
+
+When the shape of `AppState` changes, raise `STATE_VERSION` in `state/app-state.ts`, so browsers drop saved state that no longer fits.
+
+## Calling Claude
+
+All calls go through `server/claude.ts`, and there are two ways to use it.
+
+For anything chat-like, use the `ClaudeChat` component. It takes a system prompt and the conversation from app state, posts to `/api/claude/chat` and shows the reply as it streams. The entry interview and the role tasks already use it.
+
+For answers the app has to act on, add a route under `app/api/<feature>/` that calls `askClaudeJson()` with a Zod schema, and call that route from the browser with `postJson()`. Turning an interview transcript into skill levels is the first case for this.
+
+The model is `claude-opus-5-5` unless `CLAUDE_MODEL` says otherwise. Requests opt into the server-side fallback, so a declined request is retried on another model.
+
+Without `ANTHROPIC_API_KEY`, or with `CLAUDE_MOCK=1`, the app runs in demo mode. The chat streams a scripted reply that the caller supplies as `mockReply`, and `askClaudeJson()` returns the `mock` value the caller passes. Every new Claude call should supply both, so that the demo never depends on the network.
+
+## Where each workstream plugs in
+
+The four features can be built at the same time, because each one owns its folder and its slice.
+
+| Workstream | Route | Owns | Starting point |
+| --- | --- | --- | --- |
+| Entry interview | `/interview` | `features/interview/`, `domain/interview.ts`, `data/seed-interview.ts` | The chat works. `finish()` in `InterviewScreen.tsx` writes an empty baseline where the derived map belongs. |
+| Hackathon cycle | `/hackathon` | `features/hackathon/`, `domain/hackathon.ts`, `data/hackathon.ts`, `data/seed-hackathon.ts` | One task per role and cycle works with Claude. The quiz data is seeded but not shown. |
+| Skill map | `/skill-map` | `features/skill-map/`, `domain/skill-map.ts`, `data/capabilities.ts`, `data/seed-skill-maps.ts` | Before and after levels render as a list. |
+| Learning path | `/learning-path` | `features/learning-path/`, `domain/learning-path.ts`, `data/seed-learning-path.ts` | Seeded tasks and feedback render as a list. |
+
+To keep the four from colliding, a workstream changes only what it owns. In shared files, which are `components/`, `state/`, `server/`, `client/` and `app/navigation.ts`, it adds and does not rewrite. Something only one feature needs belongs in that feature's folder. A new server route goes under `app/api/<feature>/`.
+
+## Deploying
+
+The app deploys to Vercel, or to any host that runs Next.js, with `web` as the root directory and `ANTHROPIC_API_KEY` set as an environment variable. The chat route has no login in front of it, so anyone who knows the address of a public deployment can spend the key's budget. For the demo, run it locally or keep the address private.

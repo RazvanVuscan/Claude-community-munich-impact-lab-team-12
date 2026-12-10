@@ -1,0 +1,120 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { streamChat } from "@/client/claude";
+import { chatMessage, type ChatMessage } from "@/domain/chat";
+import { Button } from "./ui";
+
+/**
+ * The one chat window of the product. The entry interview, the role tasks and
+ * the practice feedback all use it, each with its own system prompt. The
+ * conversation itself lives in app state, so the parent passes it in and
+ * receives every change.
+ */
+export interface ClaudeChatProps {
+  system: string;
+  messages: ChatMessage[];
+  onMessagesChange: (messages: ChatMessage[]) => void;
+  /** Called once per finished reply, with the whole conversation. */
+  onReply?: (messages: ChatMessage[]) => void;
+  placeholder?: string;
+  /** What Claude says in demo mode, given the conversation so far. */
+  mockReply?: (messages: ChatMessage[]) => string;
+  effort?: "low" | "medium" | "high";
+  disabled?: boolean;
+}
+
+/** The API expects the first turn to come from the user. */
+function toApiMessages(messages: ChatMessage[]) {
+  const turns = messages.map(({ role, content }) => ({ role, content }));
+  return turns[0]?.role === "assistant" ? [{ role: "user" as const, content: "Please begin." }, ...turns] : turns;
+}
+
+export function ClaudeChat(props: ClaudeChatProps) {
+  const { system, messages, onMessagesChange, onReply, mockReply, effort, disabled } = props;
+  const [draft, setDraft] = useState("");
+  const [pending, setPending] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const endRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    endRef.current?.scrollIntoView({ block: "nearest" });
+  }, [messages.length, pending]);
+
+  async function send() {
+    const text = draft.trim();
+    if (!text || pending !== null) return;
+    const next = [...messages, chatMessage("user", text)];
+    onMessagesChange(next);
+    setDraft("");
+    setError(null);
+    setPending("");
+    try {
+      const reply = await streamChat(
+        { system, messages: toApiMessages(next), effort, mockReply: mockReply?.(next) },
+        setPending,
+      );
+      const all = [...next, chatMessage("assistant", reply.text)];
+      onMessagesChange(all);
+      onReply?.(all);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "The request failed.");
+    } finally {
+      setPending(null);
+    }
+  }
+
+  return (
+    <div className="flex flex-col gap-3">
+      <div className="flex max-h-[28rem] min-h-40 flex-col gap-3 overflow-y-auto rounded-lg border border-stone-200 bg-stone-50 p-4">
+        {messages.length === 0 && pending === null ? (
+          <p className="text-sm text-stone-500">No messages yet.</p>
+        ) : null}
+        {messages.map((message, i) => (
+          <Bubble key={i} role={message.role} text={message.content} />
+        ))}
+        {pending !== null ? <Bubble role="assistant" text={pending || "…"} /> : null}
+        <div ref={endRef} />
+      </div>
+      {error ? <p className="text-sm text-red-700">{error}</p> : null}
+      <form
+        className="flex gap-2"
+        onSubmit={(event) => {
+          event.preventDefault();
+          void send();
+        }}
+      >
+        <textarea
+          className="min-h-11 flex-1 resize-y rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm"
+          rows={2}
+          value={draft}
+          placeholder={props.placeholder ?? "Write to Claude"}
+          disabled={disabled}
+          onChange={(event) => setDraft(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === "Enter" && !event.shiftKey) {
+              event.preventDefault();
+              void send();
+            }
+          }}
+        />
+        <Button type="submit" disabled={disabled || pending !== null || !draft.trim()}>
+          Send
+        </Button>
+      </form>
+    </div>
+  );
+}
+
+function Bubble({ role, text }: { role: ChatMessage["role"]; text: string }) {
+  const mine = role === "user";
+  return (
+    <div className={`flex ${mine ? "justify-end" : "justify-start"}`}>
+      <div
+        className={`max-w-[85%] whitespace-pre-wrap rounded-2xl px-3.5 py-2 text-sm ${mine ? "bg-indigo-600 text-white" : "border border-stone-200 bg-white"}`}
+      >
+        {text}
+      </div>
+    </div>
+  );
+}
