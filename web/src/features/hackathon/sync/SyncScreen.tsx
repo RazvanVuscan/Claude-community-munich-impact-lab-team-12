@@ -61,13 +61,14 @@ export function SyncScreen() {
   const kind = syncKindOf(cycle);
   const record = sync.records[cycle.id];
   const isFacilitator = viewer.kind === "facilitator";
+  const teamCycleNumber = HACKATHON_PLAN.cycle(hackathon.currentCycleId).number;
   const now = useNow();
 
   // The rules, such as "a closed sync never changes", live in domain/team-work.
   const changeRecord: ChangeRecord = (change) => updateState((state) => changeSyncRecord(state, cycle.id, change, SYNC_DAY));
   const start = () => {
     const at = new Date().toISOString();
-    updateState((state) => startSync(state, newRecord(state.hackathon, cycle, at)));
+    updateState((state) => startSync(state, newRecord(state.hackathon, cycle, at), SYNC_DAY));
   };
 
   return (
@@ -105,19 +106,50 @@ export function SyncScreen() {
           now={now}
         />
       ) : (
-        <Card title="Not started">
-          <p className="text-sm text-ink-muted">
-            {SYNC_MINUTES} minutes in four steps: {SYNC_STEPS.map((s) => `${s.label} (${s.minutes} min)`).join(", ")}. The
-            platform pulls each person&apos;s result and their Claude interactions from cycle {cycleNumber}.
-          </p>
-          <div className="mt-4">
-            <FacilitatorButton isFacilitator={isFacilitator} onClick={start}>
-              Start the {SYNC_MINUTES}-minute sync
-            </FacilitatorButton>
-          </div>
-        </Card>
+        <NotStarted cycleNumber={cycleNumber} teamCycleNumber={teamCycleNumber} isFacilitator={isFacilitator} onStart={start} />
       )}
     </>
+  );
+}
+
+/**
+ * A sync with no record yet. Only the sync after the team's current cycle can
+ * start (the rule lives in `startSync()`); the others say why they can't.
+ */
+function NotStarted({ cycleNumber, teamCycleNumber, isFacilitator, onStart }: {
+  cycleNumber: number;
+  teamCycleNumber: number;
+  isFacilitator: boolean;
+  onStart: () => void;
+}) {
+  if (cycleNumber < teamCycleNumber) {
+    return (
+      <Card title="Not run">
+        <p className="text-sm text-ink-muted">The team moved on from cycle {cycleNumber} without this sync.</p>
+      </Card>
+    );
+  }
+  if (cycleNumber > teamCycleNumber) {
+    return (
+      <Card title="Not yet">
+        <p className="text-sm text-ink-muted">
+          The team is on cycle {teamCycleNumber}. This sync opens once cycle {cycleNumber} is over.
+        </p>
+      </Card>
+    );
+  }
+  return (
+    <Card title="Not started">
+      <p className="text-sm text-ink-muted">
+        {SYNC_MINUTES} minutes in four steps: {SYNC_STEPS.map((s) => `${s.label} (${s.minutes} min)`).join(", ")}. The
+        platform pulls each person&apos;s result and their Claude interactions from cycle {cycleNumber}.
+      </p>
+      <div className="mt-4">
+        <FacilitatorButton isFacilitator={isFacilitator} onClick={onStart}>
+          Start the {SYNC_MINUTES}-minute sync
+        </FacilitatorButton>
+      </div>
+    </Card>
   );
 }
 

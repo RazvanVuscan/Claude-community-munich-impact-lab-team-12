@@ -58,6 +58,15 @@ function screenPath(pathname: string): string {
   return REDIRECTS[trimmed] ?? trimmed;
 }
 
+/**
+ * Is there a screen at this address at all? An address no page answers is a
+ * "not found", not a screen hidden from this view. Every page has a rule here
+ * (the navigation test checks it), so an unknown address has no page behind it.
+ */
+export function isKnownPath(pathname: string): boolean {
+  return Object.hasOwn(SCREENS, screenPath(pathname));
+}
+
 /** May this viewer open the screen at this address? An address the policy does not list is closed. */
 export function canOpen(viewer: Viewer, pathname: string): boolean {
   const audience = SCREENS[screenPath(pathname)];

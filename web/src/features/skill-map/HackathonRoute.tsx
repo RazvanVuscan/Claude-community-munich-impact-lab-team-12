@@ -56,18 +56,25 @@ export function HackathonRoute({
       <ol className={s.road}>
         {routeFor(participant).map(({ n, cycle, task }) => {
           const status = runOf(hackathon, task.id, participant.id).status;
+          const isNow = teamCycle.id === cycle.id;
           const state: StepState =
-            status === "done" ? "done" : teamCycle.id === cycle.id ? "now" : status === "in-progress" ? "in-progress" : "coming-up";
-          const tag = STEP_TAG[state];
+            status === "done" ? "done" : isNow ? "now" : status === "in-progress" ? "in-progress" : "coming-up";
+          // The team's current cycle always says "now", and keeps "handed in" next to it once the task is in.
+          const tags = isNow && state !== "now" ? [STEP_TAG.now, STEP_TAG[state]] : [STEP_TAG[state]];
+          const row = isNow ? STEP_TAG.now.row : STEP_TAG[state].row;
           return (
-            <li key={cycle.id} id={`route-step-${n}`} className={`${tag.row} ${flash === n ? s.flash : ""}`}>
+            <li key={cycle.id} id={`route-step-${n}`} className={`${row} ${flash === n ? s.flash : ""}`}>
               <span className={s.n} aria-hidden="true">
                 {n}
               </span>
               <div className={s.stepBody}>
                 <div className={s.stepTitle}>
                   <h3 className={s.h3}>{task.title}</h3>
-                  <span className={`${s.tag} ${tag.tag}`}>{tag.label}</span>
+                  {tags.map((tag) => (
+                    <span key={tag.label} className={`${s.tag} ${tag.tag}`}>
+                      {tag.label}
+                    </span>
+                  ))}
                   <span className="text-sm" style={{ color: "var(--muted)" }}>
                     Cycle {n}: {HACKATHON_PLAN.learningUnit(cycle, participant.roleId).title} · {cycleMinutes(cycle)} min
                   </span>
