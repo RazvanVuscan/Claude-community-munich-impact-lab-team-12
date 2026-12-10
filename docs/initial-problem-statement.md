@@ -20,7 +20,7 @@ Claude is the only AI and is built directly into the platform. Participants sign
 
 ### The learning path
 
-At the end of the hackathon, every participant receives handover artifacts, meaning what they built in the project and their skill map, together with a tailored learning path of on-the-job practice tasks. Since the account stays the same, the learning path and its to-dos appear in the participant's day-to-day tools wherever Claude is already integrated there. Where it is not, participants follow the learning path in our platform instead.
+At the end of the hackathon, every participant receives handover artifacts, meaning what they built in the project and their skill map, together with a tailored learning path of on-the-job practice tasks. Since the account stays the same, the learning path and its to-dos appear in the participant's day-to-day tools. We assume Claude is already integrated there.
 
 The practice tasks follow the AI-native pattern from the hackathon, but they are tied to what the team is working on right now. To make that possible, the platform asks the team for the current challenges in its sprint and builds the tasks around them. Each participant gets feedback on their practice, which makes the learning path on-the-job training with feedback and not a monitoring period.
 
