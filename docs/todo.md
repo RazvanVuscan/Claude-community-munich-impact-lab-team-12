@@ -18,12 +18,13 @@ So the first task of the entry interview and the first task of the hackathon cyc
 
 ## Entry interview
 
-- [ ] Turn the transcript into the entry skill map with `askClaudeJson`. Done when finishing the interview fills `skillMaps.byParticipant[id].entry` and `current` with the same levels and one piece of evidence per field mentioned, every level resting on the interview, the levels match what was said, and lower work evidence on one of those fields afterwards raises a level correction. The interview also has to produce the participant's entry profile (one sentence and two figures, seeded today in `data/seed-entry-profiles.ts`); until it does, a live interview shows the seeded profile on the "Before" map.
+- [ ] Turn the transcript into the entry skill map with `askClaudeJson`. Done when finishing the interview fills `skillMaps.byParticipant[id].entry` and `current` with the same levels and one piece of evidence per field mentioned, every level resting on the interview, the levels match what was said, and lower work evidence on one of those fields afterwards raises a level correction. The interview also has to produce the participant's entry profile (one sentence and two figures, seeded today in `data/seed-entry-profiles.ts`); until it does, a live interview shows the seeded profile on the "Before" map. Work handed in before the interview is already on `current`, so the interview has to keep that evidence when it writes the baseline.
 - [ ] End the interview on its own once Claude has enough. Done when Claude closes the conversation after it has covered every area of the map, and the "Finish interview" button is gone.
 
 ## Hackathon cycle
 
-- [ ] Write evidence to the skill map when a task is handed in. Done when handing in a task adds evidence to `current` for exactly the task's `fieldIds` with `withWorkEvidence`, at the level the work showed, the way the seed data does.
+- [x] Write evidence to the skill map when a task is handed in. Done when handing in a task adds evidence to `current` for exactly the task's `fieldIds` with `withWorkEvidence`, at the level the work showed, the way the seed data does.
+- [ ] Let Claude assess the level that handed-in work shows. Done when handing in a role task or finishing a practice task asks Claude, with `askClaudeJson`, which level the result shows per field, and passes that to `withWorkEvidence` instead of `levelShownByWork()`'s one level up, so live work can raise a level correction the way the seeded one does.
 - [ ] Show the quiz of each learning unit. Done when a participant can answer it once per cycle and the answer is stored in `hackathon.quizAnswers`.
 - [ ] Let the facilitator move the team to the next cycle. Done when the facilitator's button changes `hackathon.currentCycleId` and every participant's view opens on the new cycle.
 - [ ] Show teammates' handed-in results. Done when a participant in cycle 3 can read every result handed in during cycles 1 and 2.
@@ -45,8 +46,8 @@ So the first task of the entry interview and the first task of the hackathon cyc
 
 - [ ] Collect the team's current sprint challenges. Done when a participant can enter and edit them, the text box has the button for speaking instead of typing, and they appear in `learningPath.sprintChallenges`.
 - [ ] Generate the practice tasks. Done when the path is built from the fields at level `open` and the sprint challenges, the way the seed data is, and every task names both.
-- [ ] Let a participant submit practice and get feedback from Claude. Done when the submission and Claude's feedback are stored on the task and only that participant sees them, and the submission box has the button for speaking instead of typing.
-- [ ] Write practice evidence to the skill map. Done when a finished practice task adds evidence to its field with `withWorkEvidence`, at the level the practice showed.
+- [ ] Let a participant submit practice and get feedback from Claude. Done when the submission and Claude's feedback are stored on the task and only that participant sees them, and the submission box has the button for speaking instead of typing. Submitting finishes the task through `finishPracticeTask()`, which replaces the "Mark as done" button.
+- [x] Write practice evidence to the skill map. Done when a finished practice task adds evidence to its field with `withWorkEvidence`, at the level the practice showed.
 - [ ] Follow accepted level corrections. Done when accepting a correction that takes a field back to `open` adds a practice task for that field to the path, and the path never targets a field whose correction still waits for an answer.
 
 ## Team results

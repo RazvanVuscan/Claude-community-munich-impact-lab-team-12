@@ -85,6 +85,20 @@ export interface SkillMapsState {
   byParticipant: Record<ParticipantId, ParticipantMaps>;
 }
 
+/**
+ * Changes one participant's maps in the slice. A participant without maps yet
+ * starts from EMPTY_PARTICIPANT_MAPS, so work handed in before the entry
+ * interview still lands on `current`.
+ */
+export function withParticipantMaps(
+  state: SkillMapsState,
+  participantId: ParticipantId,
+  change: (maps: ParticipantMaps) => ParticipantMaps,
+): SkillMapsState {
+  const maps = state.byParticipant[participantId] ?? EMPTY_PARTICIPANT_MAPS;
+  return { ...state, byParticipant: { ...state.byParticipant, [participantId]: change(maps) } };
+}
+
 export function levelIndex(level: SkillLevel): number {
   return SKILL_LEVELS.indexOf(level);
 }
