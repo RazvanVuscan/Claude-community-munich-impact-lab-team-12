@@ -28,20 +28,31 @@ export function DictationButton({ dictation, disabled }: { dictation: Dictation;
         disabled={disabled && !listening}
         onClick={listening ? stop : start}
       >
-        <span aria-hidden="true" className="mr-1.5">
-          {listening ? "■" : "🎤"}
-        </span>
+        <MicIcon listening={listening} />
         {listening ? "Stop speaking" : "Speak instead of typing"}
       </Button>
       {listening ? (
-        <span className="italic text-stone-500" aria-live="polite">
+        <span className="italic text-ink-muted" aria-live="polite">
           {interim || "Listening…"}
         </span>
       ) : null}
-      <span id={noteId} className="text-xs text-stone-500">
+      <span id={noteId} className="text-xs text-ink-muted">
         {PRIVACY_NOTE}
       </span>
-      {error ? <span className="text-red-700">{error}</span> : null}
+      {error ? <span className="text-danger">{error}</span> : null}
     </div>
+  );
+}
+
+/** A 16px stroke microphone, or a stop square while listening. */
+function MicIcon({ listening }: { listening: boolean }) {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 16 16" width={16} height={16} fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round">
+      {listening ? (
+        <rect x={4} y={4} width={8} height={8} rx={1.5} />
+      ) : (
+        <path d="M8 1.75a2.25 2.25 0 0 1 2.25 2.25v3.5a2.25 2.25 0 0 1-4.5 0V4A2.25 2.25 0 0 1 8 1.75zM3.75 7.5a4.25 4.25 0 0 0 8.5 0M8 11.75v2.5" />
+      )}
+    </svg>
   );
 }

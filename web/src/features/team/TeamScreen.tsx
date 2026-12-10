@@ -31,17 +31,17 @@ export function TeamScreen() {
       <div className="mb-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {figures.map(({ label, value }) => (
           <Card key={label}>
-            <p className="text-sm text-stone-500">{label}</p>
+            <p className="text-sm text-ink-muted">{label}</p>
             <p className="mt-1 text-2xl font-semibold tabular-nums">{value}</p>
           </Card>
         ))}
       </div>
       <Card title="People per level, entry interview compared with today">
-        <p className="mb-2 text-sm text-stone-500">
+        <p className="mb-2 text-sm text-ink-muted">
           Built from {mapsText(results.entryMaps)} at entry and {mapsText(results.currentMaps)} today. Anyone without a map yet is left out.
         </p>
         <table className="w-full text-left text-sm">
-          <thead className="text-stone-500">
+          <thead className="text-ink-muted">
             <tr>
               <th className="py-2 font-medium">Field</th>
               {SKILL_LEVELS.map((level) => (
@@ -56,11 +56,11 @@ export function TeamScreen() {
               const before = teamDistribution(results.entryMaps, field.id);
               const now = teamDistribution(results.currentMaps, field.id);
               return (
-                <tr key={field.id} className="border-t border-stone-100">
+                <tr key={field.id} className="border-t border-line">
                   <td className="py-2">{field.label}</td>
                   {SKILL_LEVELS.map((level) => (
                     <td key={level} className="py-2 text-right tabular-nums">
-                      <span className="text-stone-400">{before[level]} → </span>
+                      <span className="text-ink-muted">{before[level]} → </span>
                       {now[level]}
                     </td>
                   ))}

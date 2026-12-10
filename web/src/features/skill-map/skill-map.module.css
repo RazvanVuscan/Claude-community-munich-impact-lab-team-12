@@ -1,27 +1,29 @@
 /* Look of the skill map: an archipelago of skills on a sea chart. Open fields lie under fog. */
 .root {
-  --bg: #f2f5f4;
-  --fg: #13201e;
-  --muted: #566764;
-  --line: #c9d4d2;
-  --panel: #fafcfb;
-  --sea: #dce7e6;
-  --sea-line: #cedcda;
-  --shallow: #d1e0dd;
-  --coast: #c2d3d0;
-  --st-strong: #1e6b58;
-  --on-strong: #f2fbf8;
-  --st-solid: #5ba88f;
-  --on-solid: #0d221c;
-  --st-tried: #b9ddcf;
-  --on-tried: #17322a;
-  --fog: #e8ecec;
-  --fog-ink: #bac5c3;
-  --on-fog: #4a5856;
-  --accent: #a6570f;
-  --on-accent: #ffffff;
-  --accent-soft: #f5e4d2;
-  --display: "Avenir Next Condensed", "Arial Narrow", "Roboto Condensed", "Helvetica Neue", sans-serif;
+  /* Mapped onto the design system's tokens, so the map follows both themes. */
+  --bg: var(--surface);
+  --fg: var(--ink);
+  --muted: var(--ink-muted);
+  --line: var(--line-strong);
+  --panel: var(--surface-raised);
+  --sea: var(--surface-sunken);
+  --sea-line: var(--contour);
+  --shallow: var(--line);
+  --coast: var(--line-strong);
+  --st-strong: var(--level-strong);
+  --on-strong: var(--on-level-strong);
+  --st-solid: var(--level-solid);
+  --on-solid: var(--on-level-solid);
+  --st-tried: var(--level-tried);
+  --on-tried: var(--ink);
+  --fog: var(--surface);
+  --fog-ink: var(--level-open);
+  --on-fog: var(--ink-muted);
+  --accent: var(--signal);
+  --accent-text: var(--signal-text);
+  --on-accent: var(--on-signal);
+  --accent-soft: var(--signal-soft);
+  --display: var(--font-sans);
 
   border-radius: 20px;
   padding: 2rem 1.75rem 2.5rem;
@@ -33,7 +35,7 @@
 .root > * { min-width: 0; }
 .root code { font-size: 0.86em; background: var(--sea); padding: 0.05em 0.35em; border-radius: 4px; }
 
-.display { font-family: var(--display); font-stretch: condensed; }
+.display { font-family: var(--display); }
 .eyebrow { font-family: var(--display); font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; font-size: 14px; color: var(--muted); margin: 0; }
 .h1 { font-family: var(--display); font-weight: 700; font-size: clamp(40px, 6vw, 64px); line-height: 0.95; margin: 10px 0 14px; letter-spacing: -0.01em; }
 .h2 { font-family: var(--display); font-weight: 700; font-size: 30px; line-height: 1.05; margin: 0; }
@@ -76,7 +78,7 @@
 .fogBg { fill: var(--fog); }
 .fogLine { stroke: var(--fog-ink); stroke-width: 2.2; }
 .tile { stroke: var(--coast); stroke-width: 1.5; transition: fill 300ms ease; }
-.tl { font-family: var(--display); font-stretch: condensed; font-weight: 600; font-size: 13px; text-anchor: middle; pointer-events: none; }
+.tl { font-family: var(--display); font-weight: 600; font-size: 13px; text-anchor: middle; pointer-events: none; }
 .tileG { cursor: pointer; outline: none; transition: opacity 160ms ease; }
 .tileG:hover .tile { stroke: var(--fg); stroke-width: 2; stroke-dasharray: none; }
 .tileG:focus-visible .tile, .tileSel .tile { stroke: var(--accent) !important; stroke-width: 3.5 !important; stroke-dasharray: none !important; }
@@ -109,13 +111,13 @@
 .evList { list-style: none; margin: 0 0 16px; padding: 0; display: grid; gap: 10px; }
 .evList li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 10px; align-items: baseline; }
 .src { font-size: 11px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); white-space: nowrap; }
-.src-hackathon { border-color: var(--accent); color: var(--accent); }
+.src-hackathon { border-color: var(--accent); color: var(--accent-text); }
 .src-practice { border-color: var(--st-strong); color: var(--st-strong); }
 .evDate { display: block; font-size: 12px; color: var(--muted); }
 .steplink { display: inline-flex; align-items: center; gap: 10px; border: 1px solid var(--accent); background: var(--accent-soft); color: var(--fg); border-radius: 10px; padding: 8px 14px; cursor: pointer; text-align: left; font-weight: 600; }
 .num { flex: none; display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--accent); color: var(--on-accent); font-family: var(--display); font-weight: 700; font-size: 14px; }
-.was { margin-left: 8px; font-size: 14px; color: var(--accent); font-weight: 600; }
-.pendingNote { margin: 8px 0 0; font-size: 13px; font-weight: 600; color: #92400e; }
+.was { margin-left: 8px; font-size: 14px; color: var(--accent-text); font-weight: 600; }
+.pendingNote { margin: 8px 0 0; font-size: 13px; font-weight: 600; color: var(--accent-text); }
 .keptNote { margin: 8px 0 0; font-size: 13px; color: var(--muted); }
 
 .road { list-style: none; margin: 0; padding: 0; }

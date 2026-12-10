@@ -61,6 +61,12 @@ So the first task of the entry interview and the first task of the hackathon cyc
 - [ ] Derive the remaining templates' role pieces from their slices. Done when every template's role pieces and fields are computed from its slices and day tasks (`features/templates/slices.ts`, `features/hackathon/day-tasks.ts`) the way the Mars Canteen card is computed from `data/hackathon.ts`, and no piece is written by hand.
 - [ ] Move the day's shared types into `domain/`. Done when `DayCycle`, `TemplateSlices` and `SLICE_ROLE_OF` live in `domain/`, so `features/hackathon/` and `features/templates/` no longer import from each other's folders.
 
+## Look and feel
+
+- [ ] Remove the flash of the light theme on load in Night camp. Done when a reload in the dark theme paints dark from the first frame, for example through a small inline script in `app/layout.tsx` that sets `data-theme` before hydration.
+- [ ] Let the hackathon canvas collapse its panels to their headers. Done when the learning unit and the team task can each be folded to a header and unfolded again, and the choice survives switching cycles.
+- [ ] Check contrast and keyboard focus on every screen in both themes. Done when every text pair holds 4.5:1 (3:1 for large text and control borders) and every control shows the focus ring.
+
 ## Out of scope for the prototype
 
 The problem statement asks for these, but the prototype stands in for them with demo controls. They stay here so that they are not lost.

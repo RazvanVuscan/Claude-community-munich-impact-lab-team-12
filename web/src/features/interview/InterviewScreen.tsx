@@ -65,7 +65,7 @@ function Interview({ participant }: { participant: Participant }) {
         />
         <div className="mt-4 flex items-center gap-3">
           {interview.status === "done" ? (
-            <Link className="text-sm font-medium text-indigo-700 hover:underline" href="/skill-map">
+            <Link className="text-sm font-semibold text-fjord hover:underline" href="/skill-map">
               See your skill map
             </Link>
           ) : (

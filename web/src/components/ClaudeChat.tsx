@@ -68,9 +68,9 @@ export function ClaudeChat(props: ClaudeChatProps) {
 
   return (
     <div className="flex flex-col gap-3">
-      <div className="flex max-h-[28rem] min-h-40 flex-col gap-3 overflow-y-auto rounded-lg border border-stone-200 bg-stone-50 p-4">
+      <div className="flex max-h-[28rem] min-h-40 flex-col gap-3 overflow-y-auto rounded-md border border-line bg-surface p-4">
         {messages.length === 0 && pending === null ? (
-          <p className="text-sm text-stone-500">No messages yet.</p>
+          <p className="text-sm text-ink-muted">No messages yet.</p>
         ) : null}
         {messages.map((message, i) => (
           <Bubble key={i} role={message.role} text={message.content} />
@@ -78,7 +78,7 @@ export function ClaudeChat(props: ClaudeChatProps) {
         {pending !== null ? <Bubble role="assistant" text={pending || "…"} /> : null}
         <div ref={endRef} />
       </div>
-      {error ? <p className="text-sm text-red-700">{error}</p> : null}
+      {error ? <p className="text-sm text-danger">{error}</p> : null}
       <form
         className="flex flex-col gap-2"
         onSubmit={(event) => {
@@ -90,7 +90,7 @@ export function ClaudeChat(props: ClaudeChatProps) {
           <textarea
             name="message"
             aria-label="Message to Claude"
-            className="min-h-11 flex-1 resize-y rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm"
+            className="min-h-11 flex-1 resize-y rounded-md border-[1.5px] border-control bg-surface-raised px-3 py-2 text-[15px] leading-[22px] text-ink placeholder:text-ink-muted"
             rows={2}
             value={draft}
             placeholder={props.placeholder ?? "Write to Claude"}
@@ -115,11 +115,20 @@ export function ClaudeChat(props: ClaudeChatProps) {
 
 function Bubble({ role, text }: { role: ChatMessage["role"]; text: string }) {
   const mine = role === "user";
+  // Claude has one colour, fjord, everywhere; the participant's own turns stay neutral.
   return (
-    <div className={`flex ${mine ? "justify-end" : "justify-start"}`}>
+    <div className={`flex items-start gap-2 ${mine ? "flex-row-reverse" : ""}`}>
+      {mine ? null : (
+        <span aria-hidden="true" className="grid size-7 flex-none place-items-center rounded-full bg-fjord text-[13px] font-bold text-on-fjord">
+          C
+        </span>
+      )}
       <div
-        className={`max-w-[85%] whitespace-pre-wrap rounded-2xl px-3.5 py-2 text-sm ${mine ? "bg-indigo-600 text-white" : "border border-stone-200 bg-white"}`}
+        className={`max-w-[85%] whitespace-pre-wrap rounded-md px-3 py-2 text-[15px] leading-[22px] ${
+          mine ? "rounded-tr-[4px] border border-line-strong bg-surface-raised" : "rounded-tl-[4px] bg-fjord-soft"
+        }`}
       >
+        {mine ? null : <span className="mb-0.5 block text-[13px] font-semibold text-fjord">Claude</span>}
         {text}
       </div>
     </div>

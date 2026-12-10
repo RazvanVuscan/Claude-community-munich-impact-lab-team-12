@@ -2,18 +2,17 @@
 
 import { useState } from "react";
 import { ClaudeChat } from "@/components/ClaudeChat";
-import { Button, Card, PageHeader, StatusPill, StubNote } from "@/components/ui";
+import { Button, Card, StatusPill, StubNote } from "@/components/ui";
 import { fieldById } from "@/data/fields";
 import { HACKATHON } from "@/data/hackathon";
-import { TEAM, roleById } from "@/data/team";
-import { promptCount, runOf, withRun, type RoleTask, type TaskRun } from "@/domain/hackathon";
+import { roleById } from "@/data/team";
+import { runOf, withRun, type RoleTask, type TaskRun } from "@/domain/hackathon";
 import { statusAfterActivity } from "@/domain/work-status";
 import type { Participant } from "@/domain/team";
 import { ACTIVE_TEMPLATE_ID, templateById, TEMPLATES } from "@/features/templates/catalogue";
 import type { HackathonTemplate } from "@/features/templates/types";
 import { updateState, useSlice, useViewer } from "@/state/store";
 import {
-  DAY_BLOCKS,
   DAY_CYCLES,
   PROJECT_STEP_LABELS,
   ROLE_UNITS,
@@ -23,9 +22,11 @@ import {
   dayCycleById,
   type DayCycle,
 } from "./day-structure";
+import { DayRoute } from "./DayRoute";
 import { dayTask } from "./day-tasks";
 import { handInRoleTask } from "./hand-in";
 import { taskMockReply, taskSystemPrompt } from "./prompts";
+import { TeamRoute } from "./TeamRoute";
 
 const TEMPLATE: HackathonTemplate = templateById(ACTIVE_TEMPLATE_ID) ?? TEMPLATES[0];
 
@@ -37,20 +38,28 @@ export function HackathonScreen() {
   const [pickedCycleId, setCycleId] = useState<string | null>(null);
   const cycle = dayCycleById(pickedCycleId ?? hackathon.currentCycleId) ?? DAY_CYCLES[0];
 
+  // The screen is one canvas, after Miro: the work sits on open ground and the
+  // panels float over it. Every panel stays in view; none hides behind a tab.
   return (
     <>
-      <PageHeader title={HACKATHON.challenge.title} intro={HACKATHON.challenge.pitch} />
-      <DayStrip current={cycle} onSelect={setCycleId} />
-      <div className="grid gap-6 lg:grid-cols-3">
-        <div className="space-y-6">
-          <LearningUnitCard cycle={cycle} participant={participant} />
-          {cycle.sync ? <SyncChecklist key={cycle.id} cycle={cycle} /> : null}
+      <div className="canvas-ground -mx-2 flex flex-col gap-6 rounded-lg p-4 sm:p-6">
+        <header className="max-w-3xl">
+          <p className="coord">Challenge</p>
+          <h1 className="mt-1 text-[30px] leading-9 font-[650] tracking-[-0.015em]">{HACKATHON.challenge.title}</h1>
+          <p className="mt-2 text-ink-muted">{HACKATHON.challenge.pitch}</p>
+        </header>
+        <DayRoute viewing={cycle} teamCycleId={hackathon.currentCycleId} onSelect={setCycleId} />
+        <div className="grid items-start gap-6 lg:grid-cols-3">
+          <div className="space-y-6">
+            <LearningUnitCard cycle={cycle} participant={participant} />
+            {cycle.sync ? <SyncChecklist key={cycle.id} cycle={cycle} /> : null}
+          </div>
+          <div className="space-y-6 lg:col-span-2">
+            <SliceCard cycle={cycle} participant={participant} />
+            {participant ? <MyTask participant={participant} task={dayTask(TEMPLATE, cycle, participant.roleId)} cycle={cycle} /> : null}
+          </div>
         </div>
-        <div className="space-y-6 lg:col-span-2">
-          <SliceCard cycle={cycle} participant={participant} />
-          {participant ? <MyTask participant={participant} task={dayTask(TEMPLATE, cycle, participant.roleId)} cycle={cycle} /> : null}
-          <TeamUsage cycle={cycle} />
-        </div>
+        <TeamRoute cycle={cycle} template={TEMPLATE} viewer={participant} />
       </div>
       <StubNote>
         The day runs the same for every template; only the project slice changes. Handing in a task adds evidence to
@@ -58,39 +67,6 @@ export function HackathonScreen() {
         decisions, and seeing teammates&apos; handed-in work.
       </StubNote>
     </>
-  );
-}
-
-/** The whole day in one row: the cycles are buttons, kickoff, lunch and demo are markers. */
-function DayStrip({ current, onSelect }: { current: DayCycle; onSelect: (id: string) => void }) {
-  return (
-    <div className="mb-6 flex flex-wrap items-stretch gap-2">
-      {DAY_BLOCKS.map((block) =>
-        block.kind === "cycle" ? (
-          <button
-            key={block.id}
-            type="button"
-            aria-pressed={block.id === current.id}
-            onClick={() => onSelect(block.id)}
-            className={`rounded-lg border px-3 py-1.5 text-left text-sm ${
-              block.id === current.id
-                ? "border-indigo-600 bg-indigo-600 text-white"
-                : block.mode === "together"
-                  ? "border-indigo-200 bg-white text-stone-800 hover:bg-indigo-50"
-                  : "border-amber-200 bg-white text-stone-800 hover:bg-amber-50"
-            }`}
-          >
-            <span className="block font-mono text-xs opacity-75">{block.start}</span>
-            Cycle {block.number}: {PROJECT_STEP_LABELS[block.step]}
-          </button>
-        ) : (
-          <span key={block.kind} className="rounded-lg border border-dashed border-stone-300 px-3 py-1.5 text-sm text-stone-500">
-            <span className="block font-mono text-xs">{block.start}</span>
-            {block.title}
-          </span>
-        ),
-      )}
-    </div>
   );
 }
 
@@ -103,21 +79,21 @@ function LearningUnitCard({ cycle, participant }: { cycle: DayCycle; participant
         : SLICE_ROLES.map((role) => ({ ...ROLE_UNITS[role.id], title: `${role.label}: ${ROLE_UNITS[role.id].title}` }))
       : [cycle.unit];
   return (
-    <Card title={`Learning unit, ${cycle.learn} min`}>
-      <p className="mb-2 text-xs text-stone-500">
+    <Card floating title={`Cycle ${cycle.number} · Learning unit · ${cycle.learn} min`}>
+      <p className="mb-3 text-[13px] leading-[18px] text-ink-muted">
         {cycle.phaseLabel}. {cycle.modeNote}
       </p>
       {units.map((unit) => (
         <div key={unit.title} className="mb-3 last:mb-0">
-          <h3 className="font-semibold">{unit.title}</h3>
-          <ul className="mt-1 list-disc space-y-1 pl-5 text-sm">
+          <h3 className="text-[17px] leading-6 font-semibold">{unit.title}</h3>
+          <ul className="mt-2 list-disc space-y-1.5 pl-5 text-[15px] leading-[22px] marker:text-ink-muted">
             {unit.points.map((point) => (
               <li key={point}>{point}</li>
             ))}
           </ul>
         </div>
       ))}
-      <p className="mt-3 text-xs text-stone-500">
+      <p className="mt-4 font-mono text-xs text-ink-muted">
         Then {cycle.build} min build and {cycle.close} min {cycle.closeLabel.toLowerCase()}.
       </p>
     </Card>
@@ -131,19 +107,19 @@ function SliceCard({ cycle, participant }: { cycle: DayCycle; participant: Parti
   const mine = participant ? SLICE_ROLE_OF[participant.roleId] : null;
   const roleRows = cycle.number === 3 ? slices.roleSplit : cycle.number >= 4 && cycle.number <= 5 ? slices.firstVersions : null;
   return (
-    <Card title={`${cycle.mode === "together" ? "Team task" : "Role tasks"}, cycle ${cycle.number}: ${PROJECT_STEP_LABELS[cycle.step]}`}>
+    <Card floating title={`${cycle.mode === "together" ? "Team task" : "Role tasks"} · Cycle ${cycle.number} · ${PROJECT_STEP_LABELS[cycle.step]}`}>
       {cycle.number === 5 ? (
-        <p className="mb-3 rounded-md bg-rose-50 px-3 py-2 text-sm text-rose-800">
-          <span className="font-semibold">Disruption: </span>
+        <p className="mb-3 rounded-md border-[1.5px] border-signal bg-signal-soft px-3 py-2 text-sm text-ink">
+          <span className="font-semibold text-signal-text">Disruption: </span>
           {slices.disruption}
         </p>
       ) : null}
-      <p className="text-sm">{slice.work}</p>
-      <p className="mt-1 text-sm text-stone-600">Output: {slice.output}.</p>
-      {cycle.note ? <p className="mt-2 text-xs text-stone-500">{cycle.note}</p> : null}
+      <p>{slice.work}</p>
+      <p className="mt-1 text-ink-muted">Output: {slice.output}.</p>
+      {cycle.note ? <p className="mt-2 text-[13px] leading-[18px] text-ink-muted">{cycle.note}</p> : null}
       {roleRows ? (
         <table className="mt-3 w-full text-left text-sm">
-          <thead className="text-stone-500">
+          <thead className="text-ink-muted">
             <tr>
               <th className="py-1 font-medium">Role</th>
               <th className="py-1 font-medium">{cycle.number === 3 ? "Part, with a done definition and an approver" : "First version"}</th>
@@ -151,7 +127,7 @@ function SliceCard({ cycle, participant }: { cycle: DayCycle; participant: Parti
           </thead>
           <tbody>
             {SLICE_ROLES.map((role) => (
-              <tr key={role.id} className={`border-t border-stone-100 ${role.id === mine ? "bg-indigo-50 font-medium" : ""}`}>
+              <tr key={role.id} className={`border-t border-line ${role.id === mine ? "bg-signal-soft font-medium" : ""}`}>
                 <td className="py-1 pr-3">{role.label}</td>
                 <td className="py-1">{roleRows[role.id]}</td>
               </tr>
@@ -168,18 +144,18 @@ function SliceCard({ cycle, participant }: { cycle: DayCycle; participant: Parti
 function SyncChecklist({ cycle }: { cycle: DayCycle }) {
   const [done, setDone] = useState<boolean[]>(SYNC_CHECKLIST.map(() => false));
   return (
-    <Card title={`Sync after cycle ${cycle.number}, ${cycle.close} min`}>
+    <Card floating title={`Sync after cycle ${cycle.number} · ${cycle.close} min`}>
       <ol className="space-y-2 text-sm">
         {SYNC_CHECKLIST.map((item, i) => (
           <li key={item}>
             <label className="flex gap-2">
               <input
                 type="checkbox"
-                className="mt-1"
+                className="mt-1 accent-[var(--signal)]"
                 checked={done[i]}
                 onChange={() => setDone((prev) => prev.map((value, j) => (j === i ? !value : value)))}
               />
-              <span className={done[i] ? "text-stone-400 line-through" : ""}>
+              <span className={done[i] ? "text-ink-muted line-through" : ""}>
                 {i + 1}. {item}
               </span>
             </label>
@@ -202,12 +178,12 @@ function MyTask({ participant, task, cycle }: { participant: Participant; task: 
   const fieldLabels = task.fieldIds.map((id) => fieldById(id)?.label).join(", ");
 
   return (
-    <Card title={cycle.mode === "together" ? `Your turn at the shared session as ${role?.label}` : `Your task as ${role?.label}`}>
+    <Card floating tone="claude" title={cycle.mode === "together" ? `Claude · Your turn at the shared session as ${role?.label}` : `Claude · Your task as ${role?.label}`}>
       <div className="mb-3 flex items-start justify-between gap-3">
         <div>
-          <h3 className="font-semibold">{task.title}</h3>
-          <p className="mt-1 text-sm text-stone-600">{task.brief}</p>
-          <p className="mt-1 text-sm text-stone-600">You hand in: {task.expectedResult}.</p>
+          <h3 className="text-[17px] leading-6 font-semibold">{task.title}</h3>
+          <p className="mt-1 text-ink-muted">{task.brief}</p>
+          <p className="mt-1 text-ink-muted">You hand in: {task.expectedResult}.</p>
         </div>
         <StatusPill status={run.status} />
       </div>
@@ -222,49 +198,12 @@ function MyTask({ participant, task, cycle }: { participant: Participant; task: 
         <Button variant="secondary" disabled={!lastReply || run.status === "done"} onClick={() => lastReply && handIn(lastReply.content)}>
           Hand in the last reply as your result
         </Button>
-        <span className="text-sm text-stone-600">
+        <span className="text-[13px] leading-[18px] text-ink-muted">
           {run.status === "done"
             ? `Handed in. Your skill map has new evidence on: ${fieldLabels}.`
             : `Handing in adds evidence to your skill map on: ${fieldLabels}.`}
         </span>
       </div>
-    </Card>
-  );
-}
-
-/**
- * How each role is using Claude in this cycle. Hackathon work is shared team
- * work, so the team and the facilitator see this view; the L&D manager does not.
- */
-function TeamUsage({ cycle }: { cycle: DayCycle }) {
-  const [hackathon] = useSlice("hackathon");
-  return (
-    <Card title="How each role is using Claude">
-      <table className="w-full text-left text-sm">
-        <thead className="text-stone-500">
-          <tr>
-            <th className="py-2 font-medium">Role</th>
-            <th className="py-2 font-medium">Task in this cycle</th>
-            <th className="py-2 font-medium">Status</th>
-            <th className="py-2 text-right font-medium">Prompts so far</th>
-          </tr>
-        </thead>
-        <tbody>
-          {TEAM.participants.map((p) => {
-            const task = dayTask(TEMPLATE, cycle, p.roleId);
-            return (
-              <tr key={p.id} className="border-t border-stone-100">
-                <td className="py-2">{roleById(p.roleId)?.label}</td>
-                <td className="py-2">{task.title}</td>
-                <td className="py-2">
-                  <StatusPill status={runOf(hackathon, task.id, p.id).status} />
-                </td>
-                <td className="py-2 text-right tabular-nums">{promptCount(hackathon, p.id)}</td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
     </Card>
   );
 }

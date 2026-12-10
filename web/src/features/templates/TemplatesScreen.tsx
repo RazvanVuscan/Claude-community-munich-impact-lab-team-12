@@ -42,14 +42,14 @@ export function TemplatesScreen() {
       />
       {picks ? <Shortlist teamName={TEAM.name} shortlist={picks} /> : null}
       <div className="mb-5 flex flex-wrap items-center gap-2 text-sm">
-        <span className="text-stone-500">Focus area:</span>
+        <span className="text-ink-muted">Focus area:</span>
         {[{ id: null, label: "All" }, ...SKILL_AREAS].map((area) => (
           <button
             key={area.id ?? "all"}
             type="button"
             aria-pressed={areaId === area.id}
             onClick={() => setAreaId(area.id)}
-            className={`rounded-full border px-3 py-1 ${areaId === area.id ? "border-indigo-600 bg-indigo-600 text-white" : "border-stone-300 bg-white text-stone-700 hover:bg-stone-50"}`}
+            className={`rounded-full border px-3 py-1 ${areaId === area.id ? "border-ink bg-ink text-on-ink" : "border-control bg-surface-raised text-ink hover:bg-surface"}`}
           >
             {area.label}
           </button>

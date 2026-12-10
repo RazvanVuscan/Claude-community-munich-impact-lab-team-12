@@ -26,7 +26,8 @@ There is no database. State lives in the browser and is saved to `localStorage`,
 | `state/` | The store: `app-state.ts` defines the state, `store.ts` the hooks. |
 | `server/` | `claude.ts`, the only module that talks to the Claude API, and `chat-protocol.ts`, the request types and wire format that `client/` and `components/` import as well. |
 | `client/` | Browser helpers: calls to the app's own routes, and `dictation.ts`, the speech-to-text hook. |
-| `components/` | Shared UI: the shell with its route guard, the chat window and small building blocks. |
+| `components/` | Shared UI: the shell with its route guard, the theme switch, the chat window and small building blocks. |
+| `styles/` | `tokens.css`, the design tokens copied from the design system (see Look and feel). |
 
 ## State
 
@@ -65,6 +66,16 @@ A template is a challenge the platform offers, ready to run, with a role piece f
 What a template trains is computed, not written by hand. A field counts once for every role piece that targets it, and a field that two or more roles practise is a focus field of the template. The card shows every area with its fields and highlights the focus fields, the area filter keeps the templates with a focus field in that area, and the table at the bottom compares all templates field by field.
 
 The shortlist ranks the templates for the team from the entry maps in `skillMaps` and only reads them. For every role piece, every person in that role with an entry map and every field the piece targets, it adds 3 for open, 2 for tried, 1 for solid and 0 for strong, and divides by the maximum. A field missing from an entry map was not mentioned in the interview and counts as open. The team's average entry level over every field then sets the difficulty it fits: below 0.8 Starter, below 1.6 Intermediate, otherwise Advanced. A template loses 15% of its match for each step its difficulty sits away from that. People without an entry map are left out, and reasons count people and never name them.
+
+## Look and feel
+
+The look follows a design system called Expedition: the team is a crew on unfamiliar ground, the hackathon day is a route of waypoints and the skill map is terrain explored field by field. Its colours, type, spacing, radii and shadows live in `web/src/styles/tokens.css`, which is copied from the design system's tokens and is the only place a colour value is written. `app/globals.css` turns those tokens into Tailwind utilities (`bg-surface`, `text-ink-muted`, `border-control`, `bg-signal text-on-signal`, `bg-level-strong` and so on) and switches Tailwind's own colour palette off, so a class such as `text-stone-500` produces no style and stands out in review. The skill map's module stylesheet keeps its own variable names but maps each of them onto a token.
+
+Three colours carry meaning and nothing else. Signal orange marks where someone is and what to do next: the team's current cycle, the viewer's own card, the one primary button, a waiting level correction. Fjord blue is Claude's colour: its avatar, its speech bubbles, the header of the panel where a participant works with it, and links. The moss ramp shows the four levels, which differ in lightness so they also read without colour, and open is always a dashed outline. Neutral data such as role counts and area bars is drawn in ink.
+
+There are two themes, Paper and Night camp; the second is meant for the beamer at the hackathon. `components/ThemeSwitch.tsx` sets `data-theme` on `<html>` and remembers the choice in the browser. Fonts are Bricolage Grotesque for reading and IBM Plex Mono for labels, times and counts, served from `web/public/fonts/` under the SIL Open Font License.
+
+The hackathon screen is one canvas after the model of Miro: the challenge, the day's route and the role cards sit on dotted open ground, and the learning unit, the team task and the Claude panel float over it. Every panel stays in view; none hides behind a tab.
 
 ## The hackathon day
 
