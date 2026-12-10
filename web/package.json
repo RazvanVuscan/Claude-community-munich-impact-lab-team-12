@@ -8,7 +8,10 @@
     "start": "next start",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "check:size": "node scripts/check-file-size.mjs",
+    "check:glossary": "node scripts/check-glossary.mjs",
+    "check": "npm run lint && npm run typecheck && npm test && npm run check:size && npm run check:glossary && npm run build"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.19.0",
