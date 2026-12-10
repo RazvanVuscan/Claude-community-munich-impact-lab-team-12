@@ -1,3 +1,5 @@
+import type { ChatMessage, ChatTurn } from "@/domain/chat";
+import type { ReplySource } from "@/domain/conversation";
 import type { ChatEvent, ChatRequestBody } from "@/server/chat-protocol";
 
 export interface ChatResult {
@@ -47,6 +49,25 @@ export async function streamChat(
     }
   }
   return { text, live };
+}
+
+/** The API expects the first turn to come from the user. */
+function toApiMessages(messages: ChatMessage[]): ChatTurn[] {
+  const turns: ChatTurn[] = messages.map(({ role, content }) => ({ role, content }));
+  return turns[0]?.role === "assistant" ? [{ role: "user", content: "Please begin." }, ...turns] : turns;
+}
+
+/**
+ * The reply source the app's chats use: Claude through the chat route. Only
+ * the server knows whether an API key is set, so the scripted demo reply goes
+ * along with every request, and in demo mode the route streams it instead of
+ * asking Claude. mockReply receives the conversation including the new question.
+ */
+export function claudeReplies(system: string, mockReply?: (messages: ChatMessage[]) => string): ReplySource {
+  return async (messages, onText) => {
+    const reply = await streamChat({ system, messages: toApiMessages(messages), mockReply: mockReply?.(messages) }, onText);
+    return reply.text;
+  };
 }
 
 /** POSTs JSON to one of the app's own routes and returns the parsed answer. */

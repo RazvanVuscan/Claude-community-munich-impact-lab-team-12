@@ -21,12 +21,12 @@ There is no database. State lives in the browser and is saved to `localStorage`,
 | `app/` | Routes. Each page only renders its feature's screen; the one exception is `/skill-map`, which shows the skill map and, below it, the learning path as one tab. `navigation.ts` lists the tabs; who may open them is decided by the visibility policy in `domain/visibility.ts`. |
 | `app/api/claude/` | The server routes that call Claude. |
 | `features/<name>/` | One folder per feature: its screen, its prompts and anything only it needs. |
-| `domain/` | Types and pure functions, named after the feature slice they serve. The skill map has two files: `skill-map.ts` with its types and `skill-map-evidence.ts` with the rules for how work evidence changes a map. `team-results.ts` computes the team-level figures from the slices. `sync.ts` holds the sync's types and the state changes behind its decisions and shared build. `visibility.ts` is the policy for who sees what (see [Who sees what](#who-sees-what)). `team.ts` (people, roles and views), `chat.ts` and `work-status.ts` are shared by all of them. |
+| `domain/` | Types and pure functions, named after the feature slice they serve. The skill map has two files: `skill-map.ts` with its types and `skill-map-evidence.ts` with the rules for how work evidence changes a map. `team-results.ts` computes the team-level figures from the slices. `sync.ts` holds the sync's types and the state changes behind its decisions and shared build. `visibility.ts` is the policy for who sees what (see [Who sees what](#who-sees-what)). `team.ts` (people, roles and views), `chat.ts`, `conversation.ts` (how a chat's turns are stored, see [Calling Claude](#calling-claude)) and `work-status.ts` are shared by all of them. |
 | `data/` | Seeded demo data: the team, the skill map fields in `fields.ts`, the hackathon, and one seed file per slice. `seed-map-evidence.ts` builds the seeded maps from what each participant said per field in the entry interview and the evidence from work; `seed-entry-profiles.ts` holds the one-sentence summary and two figures the skill map shows for each participant's entry map. |
 | `state/` | The store: `app-state.ts` defines the state, `store.ts` the hooks. |
 | `server/` | `claude.ts`, the only module that talks to the Claude API, and `chat-protocol.ts`, the request types and wire format that `client/` and `components/` import as well. |
 | `client/` | Browser helpers: calls to the app's own routes, and `dictation.ts`, the speech-to-text hook. |
-| `components/` | Shared UI: the shell with its route guard, the theme switch, the chat window and small building blocks. |
+| `components/` | Shared UI: the shell with its route guard, the theme switch, the chat window with its `useConversation()` hook and small building blocks. |
 | `styles/` | `tokens.css`, the design tokens copied from the design system (see [look-and-feel.md](look-and-feel.md)). |
 
 ## State
@@ -84,7 +84,9 @@ The fixed day every template runs, the role task per cycle and the ten-minute sy
 
 All calls go through `server/claude.ts`, and there are two ways to use it.
 
-For anything chat-like, use the `ClaudeChat` component. It takes a system prompt and the conversation from app state, posts to `/api/claude/chat` and shows the reply as it streams. The entry interview and the role tasks already use it.
+For anything chat-like, use the `ClaudeChat` component. The screen holds the conversation with `useConversation()` from `components/useConversation.ts` and passes it in, so the screen also knows while a reply streams; the role task's hand-in button is disabled until the reply is complete. The hook takes three things: the turns to show, read from app state; an `update` function that applies a change to the conversation as it is stored at that moment, which each screen writes for its slice; and a reply source. The entry interview and the role tasks already use it.
+
+How turns are stored is decided in one place, `domain/conversation.ts`. `sendTurn()` appends the participant's question, waits for the reply and then appends the reply, each time through `update`, so a reply that streams for a while lands after whatever changed in between and never replaces it: a hand-in during the reply keeps the run done, and a turn from a second tab stays. `withTurn()` applies the status rule, that a new turn puts work in progress and work that is done stays done. A reply whose question is no longer stored, because the demo data was reset meanwhile, is dropped. The reply source is a port, `ReplySource`: in the app it is `claudeReplies()` from `client/claude.ts`, which posts to `/api/claude/chat` with the system prompt and the scripted demo reply, and the tests in `domain/conversation.test.ts` pass a fake stream that they finish at the moment they choose.
 
 For answers the app has to act on, add a route under `app/api/<feature>/` that calls `askClaudeJson()` with a Zod schema, and call that route from the browser with `postJson()`. Turning an interview transcript into skill levels is the first case for this.
 
