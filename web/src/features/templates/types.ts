@@ -1,5 +1,6 @@
 import type { FieldId } from "@/domain/skill-map";
 import type { RoleId } from "@/domain/team";
+import type { TemplateSlices } from "@/features/hackathon/day-structure";
 
 /**
  * A template is a challenge the platform offers, ready to run. Like the
@@ -33,4 +34,6 @@ export interface HackathonTemplate {
   /** Which team gets the most out of it, for the facilitator choosing one. */
   bestFor: string;
   pieces: RolePiece[];
+  /** The project slice of every cycle of the fixed hackathon day. */
+  slices: TemplateSlices;
 }

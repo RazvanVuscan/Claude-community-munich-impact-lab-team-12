@@ -66,6 +66,10 @@ What a template trains is computed, not written by hand. A field counts once for
 
 The shortlist ranks the templates for the team from the entry maps in `skillMaps` and only reads them. For every role piece, every person in that role with an entry map and every field the piece targets, it adds 3 for open, 2 for tried, 1 for solid and 0 for strong, and divides by the maximum. A field missing from an entry map was not mentioned in the interview and counts as open. The team's average entry level over every field then sets the difficulty it fits: below 0.8 Starter, below 1.6 Intermediate, otherwise Advanced. A template loses 15% of its match for each step its difficulty sits away from that. People without an entry map are left out, and reasons count people and never name them.
 
+## The hackathon day
+
+Every template runs the same day, stored once in `features/hackathon/day-structure.ts`: kickoff at 09:00, three cycles together, lunch, two fan-out cycles with a sync after each, one cycle together again, then demo and retro at 16:15. The learning units are fixed; each template stores only its project slices in `features/templates/slices.ts`: one slice per cycle following define, map, slice, build, stress-test, integrate, the role split for cycle 3, the first version per role for cycle 4, the disruption for cycle 5 and the demo for cycle 6. The slice roles map to the team's job roles in `SLICE_ROLE_OF`; the QA engineer takes the lead slice. `features/hackathon/day-tasks.ts` turns a slice into the role task the hackathon screen shows. Cycles 1 to 3 keep the task ids of `data/hackathon.ts`, so its seeded work and skill map evidence still apply; cycles 4 to 6 have no seeded runs yet.
+
 ## Calling Claude
 
 All calls go through `server/claude.ts`, and there are two ways to use it.

@@ -2,7 +2,13 @@ import { HACKATHON } from "@/data/hackathon";
 import type { Hackathon } from "@/domain/hackathon";
 import type { FieldId } from "@/domain/skill-map";
 import type { RoleId } from "@/domain/team";
+import { DAY_BLOCKS } from "@/features/hackathon/day-structure";
+import { TEMPLATE_SLICES } from "./slices";
 import type { HackathonTemplate, RolePiece } from "./types";
+
+/** Every template runs the same day: six cycles from kickoff to retro. */
+const DAY_CYCLE_COUNT = DAY_BLOCKS.filter((block) => block.kind === "cycle").length;
+const DAY_MINUTES = 8 * 60;
 
 /**
  * The challenge the demo team plays today, read from the hackathon data so
@@ -11,7 +17,7 @@ import type { HackathonTemplate, RolePiece } from "./types";
  * Only the difficulty and "best for" are editorial, since the hackathon data
  * has no such notion.
  */
-function fromHackathon(hackathon: Hackathon): HackathonTemplate {
+function fromHackathon(hackathon: Hackathon): Omit<HackathonTemplate, "slices"> {
   const byRole = new Map<RoleId, { titles: string[]; fieldIds: Set<FieldId> }>();
   for (const task of hackathon.cycles.flatMap((cycle) => cycle.tasks)) {
     const piece = byRole.get(task.roleId) ?? { titles: [], fieldIds: new Set<FieldId>() };
@@ -44,7 +50,7 @@ function pieces(seeds: PieceSeed[]): RolePiece[] {
 }
 
 /** The other challenges on offer. Seeded for the prototype; nothing here is real customer work. */
-const MORE_TEMPLATES: HackathonTemplate[] = [
+const MORE_TEMPLATES: Omit<HackathonTemplate, "slices">[] = [
   {
     id: "dragon-insurance",
     title: "Dragon Insurance Co.",
@@ -133,7 +139,18 @@ const MORE_TEMPLATES: HackathonTemplate[] = [
 ];
 
 /** Every template on offer, the one the demo team plays first. */
-export const TEMPLATES: HackathonTemplate[] = [fromHackathon(HACKATHON), ...MORE_TEMPLATES];
+export const TEMPLATES: HackathonTemplate[] = [fromHackathon(HACKATHON), ...MORE_TEMPLATES].map((template) => ({
+  ...template,
+  cycles: DAY_CYCLE_COUNT,
+  minutes: DAY_MINUTES,
+  demo: TEMPLATE_SLICES[template.id].demo,
+  slices: TEMPLATE_SLICES[template.id],
+}));
+
+/** One template by id. */
+export function templateById(id: string): HackathonTemplate | undefined {
+  return TEMPLATES.find((template) => template.id === id);
+}
 
 /** The template the demo team is playing. */
 export const ACTIVE_TEMPLATE_ID = HACKATHON.id;
