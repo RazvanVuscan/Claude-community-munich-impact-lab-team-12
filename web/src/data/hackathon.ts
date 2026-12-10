@@ -17,18 +17,18 @@ function tasks(cycleId: string, seeds: TaskSeed[]): RoleTask[] {
 }
 
 /**
- * The Mars Canteen as it runs today: the morning of the hackathon day
- * (features/hackathon/day-structure.ts), cycles 1 to 3, where the team works
- * together and each role takes a turn at the shared session. The titles,
- * minutes and learning units follow the day; each role task is that role's
- * part of the cycle's project slice (features/templates/slices.ts). Cycles 4
- * to 6 are built from the slices alone and have no seeded tasks yet.
+ * The seeded role tasks of the Mars Canteen: the morning of the hackathon day
+ * (data/hackathon-day.ts), cycles 1 to 3, where the team works together and
+ * each role takes a turn at the shared session. Each role task is that role's
+ * part of the cycle's project slice (data/template-slices.ts), and each
+ * learning unit carries the quiz of the day's unit with the same title.
+ * Screens never read these cycles directly: the hackathon plan
+ * (data/hackathon-plan.ts) lays them over the day, and builds cycles 4 to 6
+ * from the slices alone.
  */
 const CYCLES: Cycle[] = [
   {
     id: "cycle-1",
-    title: "Talking to Claude",
-    minutes: 60,
     learningUnit: {
       title: "Talking to Claude",
       summary: "Claude works like a capable new colleague who knows nothing about your situation. The result depends on the context, the goal and the format you give it.",
@@ -57,8 +57,6 @@ const CYCLES: Cycle[] = [
   },
   {
     id: "cycle-2",
-    title: "Checking Claude's output",
-    minutes: 60,
     learningUnit: {
       title: "Checking Claude's output",
       summary: "A first draft is now nearly free. Your value moves to judging it: what is wrong, what is missing, and what to ask for next.",
@@ -83,8 +81,6 @@ const CYCLES: Cycle[] = [
   },
   {
     id: "cycle-3",
-    title: "Splitting the work",
-    minutes: 60,
     learningUnit: {
       title: "Splitting the work",
       summary: "The team gets faster when every part has an owner, a done definition and an approver, so each result can be picked up without a meeting in between.",

@@ -6,23 +6,15 @@ import { ClaudeChat } from "@/components/ClaudeChat";
 import { Button, Card, StatusPill, StubNote } from "@/components/ui";
 import { fieldById } from "@/data/fields";
 import { HACKATHON } from "@/data/hackathon";
+import { PROJECT_STEP_LABELS, ROLE_UNITS, SLICE_ROLE_OF, SLICE_ROLES, SYNC_CHECKLIST } from "@/data/hackathon-day";
+import { HACKATHON_PLAN } from "@/data/hackathon-plan";
 import { roleById } from "@/data/team";
 import { runOf, withRun, type RoleTask, type TaskRun } from "@/domain/hackathon";
+import type { DayCycle } from "@/domain/hackathon-day";
 import { statusAfterActivity } from "@/domain/work-status";
 import type { Participant } from "@/domain/team";
 import { updateState, useSlice, useViewer } from "@/state/store";
-import {
-  DAY_CYCLES,
-  PROJECT_STEP_LABELS,
-  ROLE_UNITS,
-  SLICE_ROLE_OF,
-  SLICE_ROLES,
-  SYNC_CHECKLIST,
-  dayCycleById,
-  type DayCycle,
-} from "./day-structure";
 import { DayRoute } from "./DayRoute";
-import { ACTIVE_TEMPLATE, dayTask } from "./day-tasks";
 import { handInRoleTask } from "./hand-in";
 import { taskMockReply, taskSystemPrompt } from "./prompts";
 import { TeamRoute } from "./TeamRoute";
@@ -33,9 +25,9 @@ export function HackathonScreen() {
   // Only a cycle the viewer picks is kept here; until then the screen follows
   // the team's current cycle, which arrives after hydration from saved state.
   const [pickedCycleId, setCycleId] = useState<string | null>(null);
-  const cycle = dayCycleById(pickedCycleId ?? hackathon.currentCycleId) ?? DAY_CYCLES[0];
+  const cycle = HACKATHON_PLAN.cycle(pickedCycleId ?? hackathon.currentCycleId);
   // The sync always runs after the team's current cycle, whichever cycle the viewer is looking at.
-  const teamCycle = dayCycleById(hackathon.currentCycleId) ?? DAY_CYCLES[0];
+  const teamCycle = HACKATHON_PLAN.cycle(hackathon.currentCycleId);
 
   // The screen is one canvas, after Miro: the work sits on open ground and the
   // panels float over it. Every panel stays in view; none hides behind a tab.
@@ -47,7 +39,7 @@ export function HackathonScreen() {
           <h1 className="mt-1 text-[30px] leading-9 font-[650] tracking-[-0.015em]">{HACKATHON.challenge.title}</h1>
           <p className="mt-2 text-ink-muted">{HACKATHON.challenge.pitch}</p>
         </header>
-        <DayRoute viewing={cycle} teamCycleId={hackathon.currentCycleId} onSelect={setCycleId} />
+        <DayRoute viewing={cycle} team={teamCycle} onSelect={setCycleId} />
         <p className="-mt-3 text-sm">
           <Link href="/hackathon/sync" className="font-semibold text-fjord hover:underline">
             {teamCycle.closeLabel} after cycle {teamCycle.number}: run the {teamCycle.close}-minute session
@@ -60,10 +52,10 @@ export function HackathonScreen() {
           </div>
           <div className="space-y-6 lg:col-span-2">
             <SliceCard cycle={cycle} participant={participant} />
-            {participant ? <MyTask participant={participant} task={dayTask(ACTIVE_TEMPLATE, cycle, participant.roleId)} cycle={cycle} /> : null}
+            {participant ? <MyTask participant={participant} task={HACKATHON_PLAN.roleTask(cycle, participant.roleId)} cycle={cycle} /> : null}
           </div>
         </div>
-        <TeamRoute cycle={cycle} template={ACTIVE_TEMPLATE} viewer={participant} />
+        <TeamRoute cycle={cycle} viewer={participant} />
       </div>
       <StubNote>
         The day runs the same for every template; only the project slice changes. Handing in a task adds evidence to
@@ -106,7 +98,7 @@ function LearningUnitCard({ cycle, participant }: { cycle: DayCycle; participant
 
 /** What the team builds in this cycle, and for fan-out cycles what each role builds. */
 function SliceCard({ cycle, participant }: { cycle: DayCycle; participant: Participant | null }) {
-  const slices = ACTIVE_TEMPLATE.slices;
+  const slices = HACKATHON_PLAN.template.slices;
   const slice = slices.cycles[cycle.number - 1];
   const mine = participant ? SLICE_ROLE_OF[participant.roleId] : null;
   const roleRows = cycle.number === 3 ? slices.roleSplit : cycle.number >= 4 && cycle.number <= 5 ? slices.firstVersions : null;

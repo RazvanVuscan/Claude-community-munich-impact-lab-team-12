@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Button, Card, PageHeader } from "@/components/ui";
-import { DAY_CYCLES, dayCycleById } from "../day-structure";
+import { HACKATHON_PLAN } from "@/data/hackathon-plan";
 import type { ChangeRecord, SyncRecord, SyncState } from "@/domain/sync";
 import { updateState, useSlice, useViewer } from "@/state/store";
 import { applySyncEvidence } from "./evidence";
@@ -56,8 +56,8 @@ export function SyncScreen() {
   // Only a cycle the viewer picks is kept here; until then the sync follows
   // the team's current cycle, which arrives after hydration from saved state.
   const [pickedCycleId, setCycleId] = useState<string | null>(null);
-  const cycle = dayCycleById(pickedCycleId ?? hackathon.currentCycleId) ?? DAY_CYCLES[0];
-  const cycleNumber = cycleIndexOf(cycle.id) + 1;
+  const cycle = HACKATHON_PLAN.cycle(pickedCycleId ?? hackathon.currentCycleId);
+  const cycleNumber = cycle.number;
   const kind = syncKindOf(cycle);
   const record = sync.records[cycle.id];
   const isFacilitator = viewer.kind === "facilitator";
@@ -91,7 +91,7 @@ export function SyncScreen() {
         <Link href="/hackathon" className="mr-2 text-sm font-semibold text-fjord hover:underline">
           Back to the hackathon
         </Link>
-        {DAY_CYCLES.map((c, i) => (
+        {HACKATHON_PLAN.cycles.map((c) => (
           <Button
             key={c.id}
             variant="secondary"
@@ -99,7 +99,7 @@ export function SyncScreen() {
             className="aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-on-ink"
             onClick={() => setCycleId(c.id)}
           >
-            After cycle {i + 1}
+            After cycle {c.number}
             {sync.records[c.id]?.confirmedAt ? " ✓" : ""}
           </Button>
         ))}

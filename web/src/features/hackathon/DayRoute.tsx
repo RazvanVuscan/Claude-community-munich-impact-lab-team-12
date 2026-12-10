@@ -1,4 +1,5 @@
-import { DAY_BLOCKS, PROJECT_STEP_LABELS, type DayCycle } from "./day-structure";
+import { DAY_BLOCKS, PROJECT_STEP_LABELS } from "@/data/hackathon-day";
+import type { DayCycle } from "@/domain/hackathon-day";
 
 /**
  * The whole day as a route of waypoints. Cycles the team has passed are
@@ -8,16 +9,16 @@ import { DAY_BLOCKS, PROJECT_STEP_LABELS, type DayCycle } from "./day-structure"
  */
 export function DayRoute({
   viewing,
-  teamCycleId,
+  team,
   onSelect,
 }: {
   viewing: DayCycle;
-  teamCycleId: string;
+  /** The team's current cycle, as the hackathon plan reads it. */
+  team: DayCycle;
   onSelect: (id: string) => void;
 }) {
-  const teamIndex = Math.max(0, DAY_BLOCKS.findIndex((block) => block.kind === "cycle" && block.id === teamCycleId));
-  const teamBlock = DAY_BLOCKS[teamIndex];
-  const current = teamBlock.kind === "cycle" ? teamBlock.number : 1;
+  const teamIndex = DAY_BLOCKS.findIndex((block) => block.kind === "cycle" && block.id === team.id);
+  const current = team.number;
 
   return (
     <nav aria-label="The hackathon day" className="rounded-lg border border-line-strong bg-surface-raised px-3 py-2 shadow-float">

@@ -1,0 +1,197 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`the seeded demo > keeps its seeded role tasks and the fields each one targets 1`] = `
+{
+  "cycle-1-analyst": [
+    "context",
+    "analyse",
+  ],
+  "cycle-1-designer": [
+    "context",
+    "examples",
+  ],
+  "cycle-1-developer": [
+    "context",
+    "draft",
+  ],
+  "cycle-1-product-owner": [
+    "context",
+    "draft",
+  ],
+  "cycle-1-qa": [
+    "context",
+    "analyse",
+  ],
+  "cycle-2-analyst": [
+    "verify",
+    "iterate",
+  ],
+  "cycle-2-designer": [
+    "iterate",
+    "verify",
+  ],
+  "cycle-2-developer": [
+    "iterate",
+    "verify",
+  ],
+  "cycle-2-product-owner": [
+    "iterate",
+    "verify",
+  ],
+  "cycle-2-qa": [
+    "draft",
+    "verify",
+  ],
+  "cycle-3-analyst": [
+    "handover",
+    "reuse",
+  ],
+  "cycle-3-designer": [
+    "handover",
+    "loops",
+  ],
+  "cycle-3-developer": [
+    "handover",
+    "loops",
+  ],
+  "cycle-3-product-owner": [
+    "handover",
+    "split",
+  ],
+  "cycle-3-qa": [
+    "handover",
+    "split",
+  ],
+}
+`;
+
+exports[`the seeded demo > keeps the after preset 1`] = `
+{
+  "corrections": [
+    "p-mara iterate solid->tried",
+  ],
+  "currentCycleId": "cycle-3",
+  "digests": {
+    "hackathon": "00c111a1e1fea068",
+    "interview": "26f94efea87197bf",
+    "learningPath": "6b71fca96abc86a3",
+    "skillMaps": "663c58f1f8b9a916",
+    "sync": "a543e3b8d3f5e166",
+  },
+  "levels": {
+    "p-aylin": "tttotttotooo",
+    "p-jonas": "stsststotost",
+    "p-mara": "stssotttooto",
+    "p-sophie": "stttsstoottt",
+    "p-tomasz": "stotssttoooo",
+  },
+  "practice": {
+    "p-aylin": [
+      "analyse:done",
+      "draft:in-progress",
+      "split:not-started",
+    ],
+    "p-jonas": [
+      "analyse:done",
+      "split:in-progress",
+      "reuse:not-started",
+    ],
+    "p-mara": [
+      "examples:done",
+      "analyse:in-progress",
+      "loops:not-started",
+      "reuse:not-started",
+    ],
+    "p-sophie": [
+      "multistep:done",
+      "split:in-progress",
+      "loops:not-started",
+    ],
+    "p-tomasz": [
+      "examples:done",
+      "loops:in-progress",
+      "iterate:not-started",
+    ],
+  },
+  "results": {
+    "currentMaps": "c47972656ff06adf",
+    "entryMaps": "7ff960bf8178e9cb",
+    "memberCount": 5,
+    "practiceDonePercent": 31,
+    "promptsInHackathon": 30,
+    "tasksExpected": 15,
+    "tasksHandedIn": 15,
+  },
+  "runs": [
+    "cycle-1-product-owner",
+    "cycle-1-developer",
+    "cycle-1-designer",
+    "cycle-1-qa",
+    "cycle-1-analyst",
+    "cycle-2-product-owner",
+    "cycle-2-developer",
+    "cycle-2-designer",
+    "cycle-2-qa",
+    "cycle-2-analyst",
+    "cycle-3-product-owner",
+    "cycle-3-developer",
+    "cycle-3-designer",
+    "cycle-3-qa",
+    "cycle-3-analyst",
+  ],
+}
+`;
+
+exports[`the seeded demo > keeps the start preset 1`] = `
+{
+  "corrections": [],
+  "currentCycleId": "cycle-1",
+  "digests": {
+    "hackathon": "af94e1b9ba66883d",
+    "interview": "6555b9decac874d6",
+    "learningPath": "08def5e2bda9c897",
+    "skillMaps": "23db618a30c0e657",
+    "sync": "a543e3b8d3f5e166",
+  },
+  "levels": {
+    "p-aylin": "oooooooooooo",
+    "p-jonas": "stssotoooost",
+    "p-mara": null,
+    "p-sophie": "ttotstooooto",
+    "p-tomasz": "tooottoooooo",
+  },
+  "practice": {
+    "p-aylin": [],
+    "p-jonas": [],
+    "p-mara": [],
+    "p-sophie": [],
+    "p-tomasz": [],
+  },
+  "results": {
+    "currentMaps": "11a9bd75319c2139",
+    "entryMaps": "11a9bd75319c2139",
+    "memberCount": 5,
+    "practiceDonePercent": 0,
+    "promptsInHackathon": 0,
+    "tasksExpected": 15,
+    "tasksHandedIn": 0,
+  },
+  "runs": [
+    "cycle-1-product-owner",
+    "cycle-1-developer",
+    "cycle-1-designer",
+    "cycle-1-qa",
+    "cycle-1-analyst",
+    "cycle-2-product-owner",
+    "cycle-2-developer",
+    "cycle-2-designer",
+    "cycle-2-qa",
+    "cycle-2-analyst",
+    "cycle-3-product-owner",
+    "cycle-3-developer",
+    "cycle-3-designer",
+    "cycle-3-qa",
+    "cycle-3-analyst",
+  ],
+}
+`;

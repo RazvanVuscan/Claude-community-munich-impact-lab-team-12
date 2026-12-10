@@ -2,7 +2,7 @@ import { FIELDS } from "@/data/fields";
 import { levelIndex, levelOf, type SkillLevel, type SkillMap } from "@/domain/skill-map";
 import type { Participant, ParticipantId } from "@/domain/team";
 import { templateFocus, type FieldTouch } from "./learning-areas";
-import type { Difficulty, HackathonTemplate } from "./types";
+import type { Difficulty, HackathonTemplate } from "@/domain/template";
 
 /**
  * Picks the challenges that fit a team best, from the entry skill maps the

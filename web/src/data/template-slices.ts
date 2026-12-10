@@ -1,8 +1,8 @@
-import type { TemplateSlices } from "@/features/hackathon/day-structure";
+import type { TemplateSlices } from "@/domain/hackathon-day";
 
 /**
  * The project slice of every cycle, per template. The day and its learning
- * units are fixed (features/hackathon/day-structure.ts); every template runs
+ * units are fixed (data/hackathon-day.ts); every template runs
  * the same pattern: define, map, slice, build, stress-test, integrate.
  */
 export const TEMPLATE_SLICES: Record<string, TemplateSlices> = {

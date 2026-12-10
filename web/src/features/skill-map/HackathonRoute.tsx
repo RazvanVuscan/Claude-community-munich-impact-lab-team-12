@@ -1,26 +1,15 @@
 import { fieldById } from "@/data/fields";
 import { HACKATHON } from "@/data/hackathon";
+import { HACKATHON_PLAN } from "@/data/hackathon-plan";
 import { runOf, type HackathonState } from "@/domain/hackathon";
+import { cycleMinutes } from "@/domain/hackathon-day";
 import type { FieldId } from "@/domain/skill-map";
 import type { Participant } from "@/domain/team";
 import s from "./skill-map.module.css";
 
-/** The role task of each cycle for one role, numbered from 1. */
+/** The participant's role task in every cycle of the day, numbered from 1. */
 export function routeFor(participant: Participant) {
-  return HACKATHON.cycles.map((cycle, i) => ({
-    n: i + 1,
-    cycle,
-    task: cycle.tasks.find((t) => t.roleId === participant.roleId),
-  }));
-}
-
-/** For each field, the number of the first cycle whose role task trains it. */
-export function cycleOfField(route: ReturnType<typeof routeFor>): Record<FieldId, number> {
-  const result: Record<FieldId, number> = {};
-  for (const step of route) {
-    for (const id of step.task?.fieldIds ?? []) result[id] ??= step.n;
-  }
-  return result;
+  return HACKATHON_PLAN.route(participant.roleId).map(({ cycle, task }) => ({ n: cycle.number, cycle, task }));
 }
 
 type StepState = "done" | "now" | "in-progress" | "coming-up";
@@ -50,6 +39,7 @@ export function HackathonRoute({
   flash: number | null;
   onSelectField: (id: FieldId) => void;
 }) {
+  const teamCycle = HACKATHON_PLAN.cycle(hackathon.currentCycleId);
   return (
     <section aria-labelledby="route-h">
       <div className={s.sectionHead}>
@@ -65,9 +55,9 @@ export function HackathonRoute({
       </div>
       <ol className={s.road}>
         {routeFor(participant).map(({ n, cycle, task }) => {
-          const status = task ? runOf(hackathon, task.id, participant.id).status : "not-started";
+          const status = runOf(hackathon, task.id, participant.id).status;
           const state: StepState =
-            status === "done" ? "done" : hackathon.currentCycleId === cycle.id ? "now" : status === "in-progress" ? "in-progress" : "coming-up";
+            status === "done" ? "done" : teamCycle.id === cycle.id ? "now" : status === "in-progress" ? "in-progress" : "coming-up";
           const tag = STEP_TAG[state];
           return (
             <li key={cycle.id} id={`route-step-${n}`} className={`${tag.row} ${flash === n ? s.flash : ""}`}>
@@ -76,24 +66,22 @@ export function HackathonRoute({
               </span>
               <div className={s.stepBody}>
                 <div className={s.stepTitle}>
-                  <h3 className={s.h3}>{task?.title ?? cycle.title}</h3>
+                  <h3 className={s.h3}>{task.title}</h3>
                   <span className={`${s.tag} ${tag.tag}`}>{tag.label}</span>
                   <span className="text-sm" style={{ color: "var(--muted)" }}>
-                    Cycle {n}: {cycle.title} · {cycle.minutes} min
+                    Cycle {n}: {HACKATHON_PLAN.learningUnit(cycle, participant.roleId).title} · {cycleMinutes(cycle)} min
                   </span>
                 </div>
-                {task ? <p>{task.brief}</p> : null}
-                {task ? (
-                  <ul className={s.closes} aria-label="Fields this task trains">
-                    {task.fieldIds.map((id) => (
-                      <li key={id}>
-                        <button type="button" onClick={() => onSelectField(id)}>
-                          {fieldById(id)?.label}
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                ) : null}
+                <p>{task.brief}</p>
+                <ul className={s.closes} aria-label="Fields this task trains">
+                  {task.fieldIds.map((id) => (
+                    <li key={id}>
+                      <button type="button" onClick={() => onSelectField(id)}>
+                        {fieldById(id)?.label}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
               </div>
             </li>
           );

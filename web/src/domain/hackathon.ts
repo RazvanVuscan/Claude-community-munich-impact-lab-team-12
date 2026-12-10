@@ -32,10 +32,13 @@ export interface RoleTask {
   fieldIds: FieldId[];
 }
 
+/**
+ * A seeded cycle: its role tasks and the quiz of its learning unit. The
+ * cycle's times, title and place in the day come from the hackathon day
+ * (domain/hackathon-day.ts); screens read both through the hackathon plan.
+ */
 export interface Cycle {
   id: string;
-  title: string;
-  minutes: number;
   learningUnit: LearningUnit;
   tasks: RoleTask[];
 }
@@ -69,6 +72,7 @@ export interface TaskRun {
 }
 
 export interface HackathonState {
+  /** The cycle the team is on. Read it through the hackathon plan's `cycle()`, which settles unknown ids. */
   currentCycleId: string;
   /**
    * Task id to participant id to that participant's run. A team can have

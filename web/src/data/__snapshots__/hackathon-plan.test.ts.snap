@@ -1,0 +1,36 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`the hackathon plan > names every role task of the day by cycle and role, and pins the fields each one trains 1`] = `
+{
+  "cycle-1-analyst": "context, analyse",
+  "cycle-1-designer": "context, examples",
+  "cycle-1-developer": "context, draft",
+  "cycle-1-product-owner": "context, draft",
+  "cycle-1-qa": "context, analyse",
+  "cycle-2-analyst": "verify, iterate",
+  "cycle-2-designer": "iterate, verify",
+  "cycle-2-developer": "iterate, verify",
+  "cycle-2-product-owner": "iterate, verify",
+  "cycle-2-qa": "draft, verify",
+  "cycle-3-analyst": "handover, reuse",
+  "cycle-3-designer": "handover, loops",
+  "cycle-3-developer": "handover, loops",
+  "cycle-3-product-owner": "handover, split",
+  "cycle-3-qa": "handover, split",
+  "cycle-4-analyst": "context, analyse, verify, iterate, handover, reuse",
+  "cycle-4-designer": "context, examples, iterate, verify, handover, loops",
+  "cycle-4-developer": "context, draft, iterate, verify, handover, loops",
+  "cycle-4-product-owner": "context, draft, iterate, verify, handover, split",
+  "cycle-4-qa": "context, analyse, draft, verify, handover, split",
+  "cycle-5-analyst": "iterate, loops",
+  "cycle-5-designer": "iterate, loops",
+  "cycle-5-developer": "iterate, loops",
+  "cycle-5-product-owner": "iterate, loops",
+  "cycle-5-qa": "iterate, loops",
+  "cycle-6-analyst": "handover, multistep",
+  "cycle-6-designer": "handover, multistep",
+  "cycle-6-developer": "handover, multistep",
+  "cycle-6-product-owner": "handover, multistep",
+  "cycle-6-qa": "handover, multistep",
+}
+`;
