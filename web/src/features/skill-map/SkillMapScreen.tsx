@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { participantScreen } from "@/components/participantScreen";
 import { FIELDS, SKILL_AREAS } from "@/data/fields";
 import { HACKATHON_PLAN } from "@/data/hackathon-plan";
-import { ENTRY_PROFILES } from "@/data/seed-entry-profiles";
+import { ENTRY_SUMMARIES } from "@/data/seed-entry-summaries";
 import { TEAM, roleById } from "@/data/team";
 import { SKILL_LEVELS, levelIndex, levelOf, type FieldId, type ParticipantMaps, type SkillLevel, type SkillMap } from "@/domain/skill-map";
 import { keptInterviewLevel } from "@/domain/skill-map-evidence";
@@ -83,7 +83,7 @@ function SkillMap({ participant }: { participant: Participant }) {
   const shown = (id: FieldId) => filter === "all" || (filter === "to-learn") === isToLearn(level(id));
 
   const route = routeFor(participant);
-  const firstCycle = HACKATHON_PLAN.firstCycleTraining(participant.roleId);
+  const firstCycle = HACKATHON_PLAN.firstCyclePerField(participant.roleId);
   const marks: Record<FieldId, TileMark> = {};
   for (const field of FIELDS) {
     const change = levelChange(maps.entry, maps.current, field.id);
@@ -98,7 +98,7 @@ function SkillMap({ participant }: { participant: Participant }) {
   // An open field carries a note on what the person does today, which is not evidence for a level.
   const evidenceCount = FIELDS.filter((f) => level(f.id) !== "open").reduce((sum, f) => sum + (map?.[f.id]?.evidence.length ?? 0), 0);
   const fog = allLevels.filter((l) => l === "open").length;
-  const profile = moment === "before" ? ENTRY_PROFILES[participant.id] : undefined;
+  const entrySummary = moment === "before" ? ENTRY_SUMMARIES[participant.id] : undefined;
   const interviewAt = Object.values(maps.entry)
     .flatMap((e) => e.evidence)
     .find((e) => e.source === "interview")?.at;
@@ -132,14 +132,14 @@ function SkillMap({ participant }: { participant: Participant }) {
           </p>
           <h1 className={s.h1}>{firstName(participant)}&rsquo;s skill map</h1>
           <p className={s.lead}>
-            {profile?.summary ??
+            {entrySummary?.summary ??
               "What you can already do with Claude, what you have tried and where fog still lies. Each tile is one field."}
           </p>
           <ul className={s.facts} aria-label="Key figures">
             <li>
               <b>{role?.label}</b>role in the hackathon
             </li>
-            {profile?.facts.map((f) => (
+            {entrySummary?.facts.map((f) => (
               <li key={f.label}>
                 <b>{f.value}</b>
                 {f.label}
@@ -247,7 +247,7 @@ function SkillMap({ participant }: { participant: Participant }) {
           The baseline comes from the entry interview; every later level comes from work handed in during the hackathon or
           on the learning path. The first work on a field replaces the interview level, and if the work shows less, the
           map asks you before it lowers the level. After that, a level only moves up, and each one carries the evidence
-          behind it. The levels are Claude&rsquo;s assessment of what the sources show; what does not appear in them
+          behind it. The levels are Claude&rsquo;s reading of what the sources show; what does not appear in them
           cannot be seen.
         </p>
       </footer>

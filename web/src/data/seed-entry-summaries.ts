@@ -6,12 +6,12 @@ import type { ParticipantId } from "@/domain/team";
  * the skill map. It describes the entry map only, so the screen shows it for
  * "Before". Names, companies and figures are invented for the demo.
  */
-export interface EntryProfile {
+export interface EntrySummary {
   summary: string;
   facts: Array<{ value: string; label: string }>;
 }
 
-export const ENTRY_PROFILES: Record<ParticipantId, EntryProfile> = {
+export const ENTRY_SUMMARIES: Record<ParticipantId, EntrySummary> = {
   "p-mara": {
     summary:
       "Uses Claude now and then for emails and stories, but writes most of the backlog by hand. The fog lies over analysis, checking and everything the team does together.",

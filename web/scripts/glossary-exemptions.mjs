@@ -68,17 +68,10 @@ export const TECHNICAL = [
 ];
 
 /*
- * KNOWN: real violations found when the check was added. Exempted by file and
- * word so the check passes; other work owns these files. Remove each entry when
- * its TODO is done.
+ * KNOWN: real violations exempted by file and word until someone fixes them,
+ * each as { file, word, todo }. Keep it empty: fix the word instead where you can.
  */
-export const KNOWN = [
-  { file: "src/data/seed-entry-profiles.ts", word: "profile", todo: "rename EntryProfile/ENTRY_PROFILES (the entry map summary)" },
-  { file: "src/features/skill-map/SkillMapScreen.tsx", word: "profile", todo: "rename the entry map summary variable" },
-  { file: "src/features/skill-map/SkillMapScreen.tsx", word: "assessment", todo: "reword \"Claude's assessment\" in the footer" },
-  { file: "src/features/templates/Shortlist.tsx", word: "score", todo: "say templates \"rank higher\", not \"score higher\"" },
-  { file: "src/features/hackathon/day-structure.ts", word: "retro", todo: "rename \"Demo and retro\" or add the closing retrospective to GLOSSARY.md" },
-];
+export const KNOWN = [];
 
 /** JSX attributes whose values are never shown to a person. */
 export const HIDDEN_ATTRIBUTES = new Set([

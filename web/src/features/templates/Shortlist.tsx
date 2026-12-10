@@ -15,7 +15,7 @@ export function Shortlist({ teamName, shortlist }: { teamName: string; shortlist
   return (
     <Card title={`Recommended for ${teamName}`} className="mb-6">
       <p className="mb-4 text-sm text-ink-muted">
-        Based on {standing.mapped} of {standing.total} entry interviews. Challenges score higher when each role&apos;s work trains fields where
+        Based on {standing.mapped} of {standing.total} entry interviews. Challenges rank higher when each role&apos;s work trains fields where
         that person is still open or tried. Built from every entry map, shared or private, so like the team results it names no one and only
         the facilitator and the L&amp;D manager see it.
       </p>

@@ -35,7 +35,7 @@ describe("the hackathon plan", () => {
 
   it("marks every field a cycle 4 to 6 role task trains with a cycle on the route", () => {
     for (const roleId of roleIds) {
-      const first = plan.firstCycleTraining(roleId);
+      const first = plan.firstCyclePerField(roleId);
       for (const step of plan.route(roleId).filter((s) => s.cycle.number >= 4)) {
         for (const fieldId of step.task.fieldIds) {
           expect(first[fieldId], `${roleId} ${fieldId}`).toBeLessThanOrEqual(step.cycle.number);

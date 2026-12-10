@@ -36,7 +36,7 @@ export interface HackathonPlan {
   /** One role's route through the whole day: its role task in every cycle. */
   route(roleId: RoleId): RouteStep[];
   /** For each field, the number of the first cycle whose role task for this role trains it. */
-  firstCycleTraining(roleId: RoleId): Partial<Record<FieldId, number>>;
+  firstCyclePerField(roleId: RoleId): Partial<Record<FieldId, number>>;
 }
 
 /**
@@ -72,7 +72,7 @@ export function createHackathonPlan(day: HackathonDay, template: HackathonTempla
       return known.step === "build" ? day.roleUnits[day.sliceRoleOf[roleId]] : known.unit;
     },
     route,
-    firstCycleTraining(roleId) {
+    firstCyclePerField(roleId) {
       const first: Partial<Record<FieldId, number>> = {};
       for (const step of route(roleId)) {
         for (const id of step.task.fieldIds) first[id] ??= step.cycle.number;

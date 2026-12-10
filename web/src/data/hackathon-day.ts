@@ -4,7 +4,7 @@ import type { RoleId } from "@/domain/team";
 /**
  * The hackathon day, the same for every template: kickoff, three cycles
  * together, lunch, two fan-out cycles, one cycle together again, then demo
- * and retro. The learning units are fixed; each template only brings its
+ * and look back. The learning units are fixed; each template only brings its
  * project slices (data/template-slices.ts). What a role does in a cycle is
  * answered by the hackathon plan (data/hackathon-plan.ts).
  */
@@ -116,8 +116,8 @@ export const DAY_BLOCKS: DayBlock[] = [
   { kind: "lunch", start: "12:30", minutes: 45, title: "Lunch", items: [] },
   ...DAY_CYCLES.slice(3).map((cycle) => ({ kind: "cycle" as const, ...cycle })),
   {
-    kind: "demo", start: "16:15", minutes: 45, title: "Demo and retro",
-    items: ["Five-minute demo.", "Quiz.", "After skill map.", "Retro: what would change in our next sprint?", "The facilitator closes with the learning path."],
+    kind: "demo", start: "16:15", minutes: 45, title: "Demo and look back",
+    items: ["Five-minute demo.", "Quiz.", "After skill map.", "Looking back: what would change in our next sprint?", "The facilitator closes with the learning path."],
   },
 ];
 
