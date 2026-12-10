@@ -30,7 +30,7 @@ describe("every page has a visibility rule", () => {
   });
 
   it.each(PAGES)("$file is known to the visibility policy", ({ path }) => {
-    expect(KNOWN_PATHS, `add a rule for ${path} to domain/visibility.ts and a row to "Who sees what"`).toContain(path);
+    expect(KNOWN_PATHS, `add a rule for ${path} to the visibility policy (visibility.ts) and a row to "Who sees what"`).toContain(path);
   });
 
   it("keeps no rule for a page that does not exist", () => {
