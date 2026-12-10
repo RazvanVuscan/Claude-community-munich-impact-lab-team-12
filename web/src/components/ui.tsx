@@ -19,8 +19,8 @@ export function PageHeader({
   return (
     <header className="mb-6 flex flex-wrap items-start justify-between gap-4">
       <div>
-        <Heading className="text-2xl font-semibold tracking-tight">{title}</Heading>
-        {intro ? <p className="mt-1 max-w-2xl text-stone-600">{intro}</p> : null}
+        <Heading className="text-[30px] leading-9 font-[650] tracking-[-0.015em]">{title}</Heading>
+        {intro ? <p className="mt-1 max-w-2xl text-[17px] leading-[26px] text-ink-muted">{intro}</p> : null}
       </div>
       {aside}
     </header>
@@ -29,8 +29,8 @@ export function PageHeader({
 
 export function Card({ title, children, className = "" }: { title?: string; children: ReactNode; className?: string }) {
   return (
-    <section className={`rounded-xl border border-stone-200 bg-white p-5 shadow-sm ${className}`}>
-      {title ? <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-stone-500">{title}</h2> : null}
+    <section className={`rounded-[10px] border border-line-strong bg-surface-raised p-4 shadow-sm ${className}`}>
+      {title ? <h2 className="mb-3 font-mono text-[11px] leading-4 font-medium uppercase tracking-[0.08em] text-ink-muted">{title}</h2> : null}
       {children}
     </section>
   );
@@ -43,44 +43,44 @@ export function Button({
 }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: "primary" | "secondary" }) {
   const look =
     variant === "primary"
-      ? "bg-indigo-600 text-white hover:bg-indigo-700"
-      : "border border-stone-300 bg-white text-stone-800 hover:bg-stone-50";
+      ? "bg-signal text-on-signal hover:brightness-95"
+      : "border border-control-border bg-surface-raised text-ink hover:bg-surface-sunken";
   return (
     <button
       type="button"
-      className={`rounded-lg px-3.5 py-2 text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-50 ${look} ${className}`}
+      className={`rounded-[6px] px-3.5 py-2 text-[15px] font-semibold transition duration-[120ms] ease-out disabled:cursor-not-allowed disabled:opacity-50 ${look} ${className}`}
       {...props}
     />
   );
 }
 
 const LEVEL_LOOK: Record<SkillLevel, string> = {
-  open: "bg-stone-100 text-stone-500",
-  tried: "bg-amber-100 text-amber-800",
-  solid: "bg-teal-100 text-teal-800",
-  strong: "bg-teal-600 text-white",
+  open: "border-[1.5px] border-dashed border-level-open text-ink-muted",
+  tried: "bg-level-tried text-ink",
+  solid: "bg-level-solid text-on-level-solid",
+  strong: "bg-level-strong text-on-level-strong",
 };
 
 export function LevelBadge({ level }: { level: SkillLevel }) {
-  return <span className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-medium ${LEVEL_LOOK[level]}`}>{level}</span>;
+  return <span className={`inline-block rounded-full px-2.5 py-0.5 font-mono text-xs font-medium ${LEVEL_LOOK[level]}`}>{level}</span>;
 }
 
 const STATUS_LOOK: Record<WorkStatus, { label: string; className: string }> = {
-  "not-started": { label: "not started", className: "bg-stone-100 text-stone-600" },
-  "in-progress": { label: "in progress", className: "bg-indigo-100 text-indigo-800" },
-  done: { label: "done", className: "bg-teal-100 text-teal-800" },
+  "not-started": { label: "not started", className: "border border-line-strong text-ink-muted" },
+  "in-progress": { label: "in progress", className: "bg-fjord-soft text-ink" },
+  done: { label: "done", className: "bg-level-strong text-on-level-strong" },
 };
 
 export function StatusPill({ status }: { status: WorkStatus }) {
   const look = STATUS_LOOK[status];
-  return <span className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-medium ${look.className}`}>{look.label}</span>;
+  return <span className={`inline-block rounded-full px-2.5 py-0.5 font-mono text-xs font-medium ${look.className}`}>{look.label}</span>;
 }
 
 /** Marks what a screen still lacks, so nobody mistakes a stub for the feature. */
 export function StubNote({ children }: { children: ReactNode }) {
   return (
-    <p className="mt-6 rounded-lg border border-dashed border-stone-300 bg-stone-50 px-4 py-3 text-sm text-stone-600">
-      <span className="font-medium text-stone-800">Skeleton: </span>
+    <p className="mt-6 rounded-[10px] border border-dashed border-control-border bg-surface-sunken px-4 py-3 text-[13px] leading-[18px] text-ink-muted">
+      <span className="font-semibold text-ink">Skeleton: </span>
       {children}
     </p>
   );

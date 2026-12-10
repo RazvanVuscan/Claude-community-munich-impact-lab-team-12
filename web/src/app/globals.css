@@ -1,10 +1,143 @@
 @import "tailwindcss";
+/* Expedition design system (Team Hackathon Platform): tokens, type styles and local fonts,
+   copied from the design system artifact. Never hard-code a hex in a component; read a token. */
+@import "./tokens.css";
 
+/*
+ * Tailwind's stock palettes are remapped onto the design system tokens, so every screen
+ * picks up the system without touching feature files:
+ *   stone  -> grounds, lines and ink      indigo -> fjord (links, active nav, Claude)
+ *   teal   -> the moss level ramp         amber  -> signal (waypoint orange)
+ *   rose/red -> danger (errors and warnings, always with words)
+ * New code should use the token utilities directly: bg-surface, text-ink, bg-signal, ...
+ */
 @theme inline {
-  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-sans: "Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+
+  /* Token utilities */
+  --color-surface: var(--surface);
+  --color-surface-raised: var(--surface-raised);
+  --color-surface-sunken: var(--surface-sunken);
+  --color-contour: var(--contour);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-control-border: var(--control-border);
+  --color-ink: var(--ink);
+  --color-ink-muted: var(--ink-muted);
+  --color-on-ink: var(--on-ink);
+  --color-signal: var(--signal);
+  --color-on-signal: var(--on-signal);
+  --color-signal-text: var(--signal-text);
+  --color-signal-soft: var(--signal-soft);
+  --color-fjord: var(--fjord);
+  --color-on-fjord: var(--on-fjord);
+  --color-fjord-soft: var(--fjord-soft);
+  --color-level-open: var(--level-open);
+  --color-level-tried: var(--level-tried);
+  --color-level-solid: var(--level-solid);
+  --color-on-level-solid: var(--on-level-solid);
+  --color-level-strong: var(--level-strong);
+  --color-on-level-strong: var(--on-level-strong);
+  --color-danger: var(--danger);
+  --color-focus-ring: var(--focus-ring);
+
+  /* Tailwind radius names on the system's sizes (literal: same names as tokens.css) */
+  --radius-sm: 6px;
+  --radius-md: 6px;
+  --radius-lg: 10px;
+  --radius-xl: 16px;
+  --radius-2xl: 16px;
+
+  --shadow-sm: var(--shadow-card);
+  --shadow: var(--shadow-card);
+  --shadow-md: var(--shadow-float);
+  --shadow-lg: var(--shadow-float);
+  --shadow-xl: var(--shadow-lift);
+
+  /* Stock palettes remapped */
+  --color-white: var(--surface-raised);
+
+  --color-stone-50: var(--surface);
+  --color-stone-100: var(--surface-sunken);
+  --color-stone-200: var(--line);
+  --color-stone-300: var(--line-strong);
+  --color-stone-400: var(--control-border);
+  --color-stone-500: var(--ink-muted);
+  --color-stone-600: var(--ink-muted);
+  --color-stone-700: var(--ink);
+  --color-stone-800: var(--ink);
+  --color-stone-900: var(--ink);
+
+  --color-indigo-50: var(--fjord-soft);
+  --color-indigo-100: var(--fjord-soft);
+  --color-indigo-200: color-mix(in oklab, var(--fjord) 30%, var(--surface-raised));
+  --color-indigo-300: color-mix(in oklab, var(--fjord) 50%, var(--surface-raised));
+  --color-indigo-400: color-mix(in oklab, var(--fjord) 75%, var(--surface-raised));
+  --color-indigo-500: var(--fjord);
+  --color-indigo-600: var(--fjord);
+  --color-indigo-700: var(--fjord);
+  --color-indigo-800: var(--fjord);
+  --color-indigo-900: var(--ink);
+
+  --color-teal-50: var(--level-tried);
+  --color-teal-100: var(--level-tried);
+  --color-teal-200: var(--level-solid);
+  --color-teal-300: var(--level-solid);
+  --color-teal-600: var(--level-strong);
+  --color-teal-700: var(--level-strong);
+  --color-teal-800: var(--level-strong);
+
+  --color-amber-50: var(--signal-soft);
+  --color-amber-100: var(--signal-soft);
+  --color-amber-200: color-mix(in oklab, var(--signal) 30%, var(--surface-raised));
+  --color-amber-300: color-mix(in oklab, var(--signal) 50%, var(--surface-raised));
+  --color-amber-500: var(--signal);
+  --color-amber-700: var(--signal-text);
+  --color-amber-800: var(--signal-text);
+  --color-amber-900: var(--signal-text);
+
+  --color-rose-50: color-mix(in oklab, var(--danger) 8%, var(--surface-raised));
+  --color-rose-100: color-mix(in oklab, var(--danger) 14%, var(--surface-raised));
+  --color-rose-200: color-mix(in oklab, var(--danger) 30%, var(--surface-raised));
+  --color-rose-300: color-mix(in oklab, var(--danger) 45%, var(--surface-raised));
+  --color-rose-600: var(--danger);
+  --color-rose-700: var(--danger);
+  --color-rose-800: var(--danger);
+  --color-rose-900: var(--danger);
+  --color-red-700: var(--danger);
 }
 
+@layer base {
 body {
-  background: #fafaf9;
-  color: #1c1917;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 15px;
+  line-height: 22px;
+}
+
+a {
+  color: var(--fjord);
+}
+
+:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.font-mono,
+code,
+kbd {
+  font-variant-numeric: tabular-nums;
+}
+
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0ms !important;
+    animation-duration: 0ms !important;
+  }
 }

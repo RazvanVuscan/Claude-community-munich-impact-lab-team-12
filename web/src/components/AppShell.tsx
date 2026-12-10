@@ -26,7 +26,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     <div className="flex min-h-screen flex-col">
       <header className="border-b border-stone-200 bg-white">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-2 px-6 py-3">
-          <Link href="/" className="font-semibold tracking-tight">
+          <Link href="/" className="text-[17px] font-bold tracking-[-0.01em] text-ink">
             Team Hackathon Platform
           </Link>
           <nav className="flex flex-wrap gap-1 text-sm">
@@ -36,12 +36,12 @@ export function AppShell({ children }: { children: ReactNode }) {
                 <Link
                   key={item.href}
                   href={item.href}
-                  className={`rounded-md px-2.5 py-1.5 ${active ? "bg-indigo-50 font-medium text-indigo-700" : "text-stone-600 hover:bg-stone-100"}`}
+                  className={`rounded-md px-2.5 py-1.5 ${active ? "bg-surface-sunken font-semibold text-ink" : "text-ink-muted hover:bg-surface-sunken hover:text-ink"}`}
                 >
                   {item.label}
                   {item.href === CORRECTIONS_HREF && waiting > 0 ? (
                     <>
-                      <span aria-hidden="true" className="ml-1.5 rounded-full bg-amber-500 px-1.5 py-0.5 text-xs font-semibold text-white">
+                      <span aria-hidden="true" className="ml-1.5 rounded-full bg-signal px-1.5 py-0.5 font-mono text-xs font-semibold text-on-signal">
                         {waiting}
                       </span>
                       <span className="sr-only">, {waitingText(waiting)}</span>
@@ -132,7 +132,7 @@ function ClaudeStatus() {
   if (live === null) return null;
   return (
     <span
-      className={`rounded-full px-2.5 py-1 text-xs font-medium ${live ? "bg-teal-100 text-teal-800" : "bg-amber-100 text-amber-800"}`}
+      className={`rounded-full px-2.5 py-1 font-mono text-xs font-medium ${live ? "bg-fjord text-on-fjord" : "bg-fjord-soft text-ink"}`}
       title={live ? "Replies come from the Claude API." : "No API key is set, so replies are scripted."}
     >
       {live ? "Claude live" : "Claude demo mode"}
