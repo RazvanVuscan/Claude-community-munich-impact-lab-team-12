@@ -14,15 +14,84 @@ import { FIELDS } from "./fields";
 import { DEMO_DATES } from "./demo-clock";
 import { HACKATHON } from "./hackathon";
 
-type InterviewLevel = Exclude<SkillLevel, "open">;
+type EntrySeed = [level: SkillLevel, note: string];
 
-/** Entry levels per participant from the entry interview. A field left out is at "open". */
-const ENTRY_LEVELS: Record<ParticipantId, Partial<Record<FieldId, InterviewLevel>>> = {
-  "p-mara": { context: "tried", iterate: "solid", draft: "tried", daily: "tried" },
-  "p-jonas": { context: "solid", examples: "tried", iterate: "solid", draft: "solid", verify: "tried", daily: "solid", multistep: "tried" },
-  "p-aylin": {},
-  "p-tomasz": { context: "tried", analyse: "tried", verify: "tried" },
-  "p-sophie": { context: "tried", examples: "tried", draft: "tried", analyse: "solid", verify: "tried", daily: "tried" },
+/**
+ * What each participant said in the entry interview, per field: the level and
+ * the evidence behind it, or for an open field what the person does today
+ * instead. Every field of FIELDS needs an entry.
+ */
+const ENTRY: Record<ParticipantId, Record<FieldId, EntrySeed>> = {
+  "p-mara": {
+    context: ["tried", "Pasted a stakeholder email into Claude and asked for a reply. Added who the stakeholder is only after the first answer missed the tone."],
+    examples: ["open", "Has not yet given Claude an example or a format to follow; rewrites the output by hand instead."],
+    iterate: ["solid", "Described refining a release note with Claude over three rounds of feedback on tone and length last sprint."],
+    draft: ["tried", "Drafted one user story with Claude in November. The acceptance criteria needed a full rewrite."],
+    analyse: ["open", "Reads the customer feedback export by hand before each sprint review, about half a day each time."],
+    verify: ["open", "Takes Claude's answers as they come. No habit yet of checking claims or numbers against the source."],
+    handover: ["open", "Shares results as Slack summaries. Nobody has built on a Claude result from the product side yet."],
+    split: ["open", "Decides who does what in sprint planning; Claude has no place in that split yet."],
+    loops: ["open", "Plans in two-week sprints; stories go from idea to review in about eight working days."],
+    reuse: ["open", "Starts every conversation with Claude from scratch."],
+    daily: ["tried", "Opened Claude in the browser next to Jira a few times. Not part of the daily routine."],
+    multistep: ["open", "Has never handed Claude a task with more than one step."],
+  },
+  "p-jonas": {
+    context: ["solid", "Briefs Claude with the ticket, the relevant files and the definition of done. Showed a refactoring brief from last week."],
+    examples: ["tried", "Gave Claude an existing test file once so the new tests would follow its style."],
+    iterate: ["solid", "Works through code suggestions in several rounds and pushes back with failing test output."],
+    draft: ["solid", "About a third of the code in recent pull requests started as a Claude draft. Showed the PR for the invoice export."],
+    analyse: ["open", "Reads logs and incident reports by hand; has not tried Claude on them."],
+    verify: ["tried", "Runs the tests on Claude's code but merges without reading every line."],
+    handover: ["open", "Hands over through pull requests; the reasoning behind a Claude draft stays in the chat."],
+    split: ["open", "Picks tasks alone; teammates do not know which parts Claude wrote."],
+    loops: ["open", "Works in the team's sprint rhythm; code review waits a day on average."],
+    reuse: ["open", "Keeps no prompts. Retypes the same refactoring brief each time."],
+    daily: ["strong", "Uses Claude in the IDE every day and set it up for two colleagues in the backend team."],
+    multistep: ["tried", "Let Claude run a dependency upgrade across one service and checked the diff at the end."],
+  },
+  "p-aylin": {
+    context: ["open", "Has not used Claude for work yet. Tried a chatbot once for a birthday poem."],
+    examples: ["open", "Collects references in Figma boards; has not shared them with an AI tool."],
+    iterate: ["open", "Iterates designs with the team in critique sessions, not with Claude."],
+    draft: ["open", "Draws every flow and screen by hand in Figma."],
+    analyse: ["open", "Clusters interview notes on sticky notes, about two days per study."],
+    verify: ["open", "Has no experience yet with what Claude gets wrong."],
+    handover: ["open", "Hands designs over as Figma links with comments."],
+    split: ["open", "Has never split design work with an AI tool."],
+    loops: ["open", "Works in two-week design sprints ahead of development."],
+    reuse: ["open", "Nothing to reuse yet."],
+    daily: ["open", "Has the Claude app installed but never opened it at work."],
+    multistep: ["open", "Has never handed Claude a task."],
+  },
+  "p-tomasz": {
+    context: ["tried", "Asked Claude to explain an unfamiliar API once and gave it the endpoint list as context."],
+    examples: ["open", "Writes test cases from scratch, without giving Claude examples of good ones."],
+    iterate: ["open", "Takes the first answer or drops it; has not refined one."],
+    draft: ["open", "Writes test plans and bug reports by hand."],
+    analyse: ["tried", "Pasted a failing CI log into Claude to find the first real error. It helped once."],
+    verify: ["tried", "Caught Claude inventing a configuration flag and now distrusts it. A good instinct without a method yet."],
+    handover: ["open", "Reports bugs in Jira with screenshots; nothing goes through Claude."],
+    split: ["open", "Has never split a test task with Claude."],
+    loops: ["open", "Runs the regression suite once per sprint, two days before release."],
+    reuse: ["open", "Nothing saved."],
+    daily: ["open", "Does not use Claude in the test tools yet."],
+    multistep: ["open", "Has never handed Claude a task with several steps."],
+  },
+  "p-sophie": {
+    context: ["tried", "Describes the table and the question before asking Claude for SQL. Leaves out who reads the result."],
+    examples: ["tried", "Pasted a finished report once so Claude would match its layout."],
+    iterate: ["open", "Takes the query Claude writes and fixes it alone in the editor."],
+    draft: ["tried", "Let Claude draft the commentary for one monthly report."],
+    analyse: ["solid", "Lets Claude summarise survey free text every month. Showed the 400-answer customer survey from October."],
+    verify: ["tried", "Re-runs Claude's SQL and compares the totals with the dashboard before using them."],
+    handover: ["open", "Sends results as screenshots of charts; the query behind them stays on one laptop."],
+    split: ["open", "Does the whole analysis alone, from question to chart."],
+    loops: ["open", "Delivers reports monthly; a new question takes about a week."],
+    reuse: ["open", "Keeps a text file of useful SQL, but no prompts."],
+    daily: ["tried", "Tried Claude inside the spreadsheet tool for one formula."],
+    multistep: ["open", "Has never let Claude run an analysis end to end."],
+  },
 };
 
 /**
@@ -37,21 +106,22 @@ const SEEDED_CORRECTIONS: Array<{ participantId: ParticipantId; taskId: string; 
   { participantId: "p-mara", taskId: "cycle-2-product-owner", fieldId: "iterate", to: "tried" },
 ];
 
-const INTERVIEW_EVIDENCE: Record<InterviewLevel, string> = {
-  tried: "Said in the entry interview that they have tried this once or twice.",
-  solid: "Described a recent example from their own work in the entry interview.",
-  strong: "Described doing this routinely and teaching it to a colleague.",
-};
-
 function evidence(source: Evidence["source"], text: string): Evidence {
   return { source, text, at: DEMO_DATES[source] };
 }
 
+/**
+ * The baseline from the entry interview. Every field rests on the interview,
+ * so the first evidence from work can correct it; open fields keep the note on
+ * what the person does today.
+ */
 export function entryMap(participantId: ParticipantId): SkillMap {
   const map: SkillMap = {};
   for (const field of FIELDS) {
-    const level = ENTRY_LEVELS[participantId][field.id];
-    if (level) map[field.id] = { level, basis: "interview", evidence: [evidence("interview", INTERVIEW_EVIDENCE[level])] };
+    const seed = ENTRY[participantId][field.id];
+    if (!seed) throw new Error(`No entry interview seed for ${participantId}, field ${field.id}`);
+    const [level, note] = seed;
+    map[field.id] = { level, basis: "interview", evidence: [evidence("interview", note)] };
   }
   return map;
 }

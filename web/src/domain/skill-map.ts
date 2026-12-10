@@ -22,7 +22,11 @@ export interface Field {
   id: FieldId;
   areaId: AreaId;
   label: string;
+  /** Up to two short lines for the tile on the map, split by a newline. */
+  short: string;
   description: string;
+  /** A small first step for someone at open or tried. */
+  quickWin: string;
 }
 
 export type EvidenceSource = "interview" | "hackathon" | "practice";
