@@ -15,3 +15,5 @@ npm run dev            # http://localhost:3000
 ```
 
 Without an API key the app starts in demo mode: every screen works and Claude's replies are scripted. The badge in the header shows which mode is active.
+
+Before you push, run `npm run check` in `web/`: it runs lint, typecheck, tests, the file-size and glossary checks and the build, exactly as CI does on every pull request, and needs Node 20.19 or newer because ESLint and Vitest require it.
