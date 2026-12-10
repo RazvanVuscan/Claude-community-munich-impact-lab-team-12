@@ -2,8 +2,12 @@ import { HACKATHON } from "@/data/hackathon";
 import { allTasks, type RoleTask } from "@/domain/hackathon";
 import type { FieldId } from "@/domain/skill-map";
 import type { RoleId } from "@/domain/team";
+import { ACTIVE_TEMPLATE_ID, TEMPLATES, templateById } from "@/features/templates/catalogue";
 import type { HackathonTemplate } from "@/features/templates/types";
 import { SLICE_ROLE_OF, type DayCycle } from "./day-structure";
+
+/** The template the team plays today; its slices fill every cycle's role tasks. */
+export const ACTIVE_TEMPLATE: HackathonTemplate = templateById(ACTIVE_TEMPLATE_ID) ?? TEMPLATES[0];
 
 /** Fields each cycle trains, apart from cycle 4, which trains the role's own fields. */
 const CYCLE_FIELDS: Record<number, FieldId[]> = {

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { ClaudeChat } from "@/components/ClaudeChat";
 import { Button, Card, StatusPill, StubNote } from "@/components/ui";
@@ -9,8 +10,6 @@ import { roleById } from "@/data/team";
 import { runOf, withRun, type RoleTask, type TaskRun } from "@/domain/hackathon";
 import { statusAfterActivity } from "@/domain/work-status";
 import type { Participant } from "@/domain/team";
-import { ACTIVE_TEMPLATE_ID, templateById, TEMPLATES } from "@/features/templates/catalogue";
-import type { HackathonTemplate } from "@/features/templates/types";
 import { updateState, useSlice, useViewer } from "@/state/store";
 import {
   DAY_CYCLES,
@@ -23,12 +22,10 @@ import {
   type DayCycle,
 } from "./day-structure";
 import { DayRoute } from "./DayRoute";
-import { dayTask } from "./day-tasks";
+import { ACTIVE_TEMPLATE, dayTask } from "./day-tasks";
 import { handInRoleTask } from "./hand-in";
 import { taskMockReply, taskSystemPrompt } from "./prompts";
 import { TeamRoute } from "./TeamRoute";
-
-const TEMPLATE: HackathonTemplate = templateById(ACTIVE_TEMPLATE_ID) ?? TEMPLATES[0];
 
 export function HackathonScreen() {
   const { participant } = useViewer();
@@ -37,6 +34,8 @@ export function HackathonScreen() {
   // the team's current cycle, which arrives after hydration from saved state.
   const [pickedCycleId, setCycleId] = useState<string | null>(null);
   const cycle = dayCycleById(pickedCycleId ?? hackathon.currentCycleId) ?? DAY_CYCLES[0];
+  // The sync always runs after the team's current cycle, whichever cycle the viewer is looking at.
+  const teamCycle = dayCycleById(hackathon.currentCycleId) ?? DAY_CYCLES[0];
 
   // The screen is one canvas, after Miro: the work sits on open ground and the
   // panels float over it. Every panel stays in view; none hides behind a tab.
@@ -49,6 +48,11 @@ export function HackathonScreen() {
           <p className="mt-2 text-ink-muted">{HACKATHON.challenge.pitch}</p>
         </header>
         <DayRoute viewing={cycle} teamCycleId={hackathon.currentCycleId} onSelect={setCycleId} />
+        <p className="-mt-3 text-sm">
+          <Link href="/hackathon/sync" className="font-semibold text-fjord hover:underline">
+            {teamCycle.closeLabel} after cycle {teamCycle.number}: run the {teamCycle.close}-minute session
+          </Link>
+        </p>
         <div className="grid items-start gap-6 lg:grid-cols-3">
           <div className="space-y-6">
             <LearningUnitCard cycle={cycle} participant={participant} />
@@ -56,10 +60,10 @@ export function HackathonScreen() {
           </div>
           <div className="space-y-6 lg:col-span-2">
             <SliceCard cycle={cycle} participant={participant} />
-            {participant ? <MyTask participant={participant} task={dayTask(TEMPLATE, cycle, participant.roleId)} cycle={cycle} /> : null}
+            {participant ? <MyTask participant={participant} task={dayTask(ACTIVE_TEMPLATE, cycle, participant.roleId)} cycle={cycle} /> : null}
           </div>
         </div>
-        <TeamRoute cycle={cycle} template={TEMPLATE} viewer={participant} />
+        <TeamRoute cycle={cycle} template={ACTIVE_TEMPLATE} viewer={participant} />
       </div>
       <StubNote>
         The day runs the same for every template; only the project slice changes. Handing in a task adds evidence to
@@ -102,7 +106,7 @@ function LearningUnitCard({ cycle, participant }: { cycle: DayCycle; participant
 
 /** What the team builds in this cycle, and for fan-out cycles what each role builds. */
 function SliceCard({ cycle, participant }: { cycle: DayCycle; participant: Participant | null }) {
-  const slices = TEMPLATE.slices;
+  const slices = ACTIVE_TEMPLATE.slices;
   const slice = slices.cycles[cycle.number - 1];
   const mine = participant ? SLICE_ROLE_OF[participant.roleId] : null;
   const roleRows = cycle.number === 3 ? slices.roleSplit : cycle.number >= 4 && cycle.number <= 5 ? slices.firstVersions : null;

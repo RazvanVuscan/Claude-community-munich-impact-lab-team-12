@@ -8,11 +8,22 @@ import type { SkillLevel } from "@/domain/skill-map";
  * styles/tokens.css through the Tailwind utilities declared in globals.css.
  */
 
-export function PageHeader({ title, intro, aside }: { title: string; intro?: string; aside?: ReactNode }) {
+/** `level` is "h2" when the screen sits below another screen's h1 on the same page. */
+export function PageHeader({
+  title,
+  intro,
+  aside,
+  level: Heading = "h1",
+}: {
+  title: string;
+  intro?: string;
+  aside?: ReactNode;
+  level?: "h1" | "h2";
+}) {
   return (
     <header className="mb-8 flex flex-wrap items-start justify-between gap-4">
       <div>
-        <h1 className="text-[30px] leading-9 font-[650] tracking-[-0.015em]">{title}</h1>
+        <Heading className="text-[30px] leading-9 font-[650] tracking-[-0.015em]">{title}</Heading>
         {intro ? <p className="mt-2 max-w-2xl text-[17px] leading-[26px] text-ink-muted">{intro}</p> : null}
       </div>
       {aside}
