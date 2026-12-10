@@ -1,14 +1,15 @@
 "use client";
 
-import { ParticipantOnly } from "@/components/ParticipantOnly";
 import { Card, PageHeader, StatusPill, StubNote } from "@/components/ui";
 import { capabilityById } from "@/data/capabilities";
-import { completion } from "@/domain/learning-path";
+import { completionPercent } from "@/domain/learning-path";
 import type { Participant } from "@/domain/team";
-import { useSlice } from "@/state/store";
+import { useSlice, useViewer } from "@/state/store";
 
 export function LearningPathScreen() {
-  return <ParticipantOnly>{(participant) => <LearningPath participant={participant} />}</ParticipantOnly>;
+  const { participant } = useViewer();
+  // AppShell opens this screen only in a participant's view.
+  return participant ? <LearningPath participant={participant} /> : null;
 }
 
 function LearningPath({ participant }: { participant: Participant }) {
@@ -21,7 +22,7 @@ function LearningPath({ participant }: { participant: Participant }) {
       <PageHeader
         title="Your learning path"
         intro={`Practice tasks for the next ${path.lengthWeeks} weeks, built around what your team is working on. Claude's feedback is visible to you only.`}
-        aside={<span className="text-sm text-stone-600">{Math.round(completion(tasks) * 100)}% done</span>}
+        aside={<span className="text-sm text-stone-600">{completionPercent(tasks)}% done</span>}
       />
       {tasks.length === 0 ? (
         <Card>

@@ -29,7 +29,7 @@ function finishedRun(task: RoleTask): TaskRun {
 }
 
 function openRun(task: RoleTask): TaskRun {
-  return { taskId: task.id, participantId: participantForRole(task.roleId), status: "todo", messages: [], output: null };
+  return { taskId: task.id, participantId: participantForRole(task.roleId), status: "not-started", messages: [], output: null };
 }
 
 /** "start": nothing done, cycle 1 is open. "after": every task is handed in. */

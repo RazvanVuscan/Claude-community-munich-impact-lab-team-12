@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { NAV_ITEMS } from "@/app/navigation";
+import { NAV_ITEMS, canView } from "@/app/navigation";
 import { Card, PageHeader } from "@/components/ui";
 import { HACKATHON } from "@/data/hackathon";
 import { TEAM, roleById } from "@/data/team";
@@ -15,7 +15,7 @@ export function HomeScreen() {
     : viewer.kind === "facilitator"
       ? `${TEAM.facilitatorName}, facilitator from ${TEAM.provider}`
       : `${TEAM.lndManagerName}, L&D manager at ${TEAM.customer}`;
-  const items = NAV_ITEMS.filter((item) => item.viewers.includes(viewer.kind));
+  const items = NAV_ITEMS.filter((item) => canView(item.href, viewer.kind));
 
   return (
     <>

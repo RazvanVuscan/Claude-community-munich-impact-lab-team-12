@@ -1,4 +1,5 @@
 import type { ButtonHTMLAttributes, ReactNode } from "react";
+import type { Progress } from "@/domain/progress";
 import type { SkillLevel } from "@/domain/skill-map";
 
 /** Small shared building blocks, so the screens look like one product. */
@@ -53,19 +54,15 @@ export function LevelBadge({ level }: { level: SkillLevel }) {
   return <span className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-medium ${LEVEL_LOOK[level]}`}>{level}</span>;
 }
 
-const STATUS_LOOK: Record<string, string> = {
-  todo: "bg-stone-100 text-stone-600",
-  "not-started": "bg-stone-100 text-stone-600",
-  "in-progress": "bg-indigo-100 text-indigo-800",
-  done: "bg-teal-100 text-teal-800",
+const PROGRESS_LOOK: Record<Progress, { label: string; className: string }> = {
+  "not-started": { label: "not started", className: "bg-stone-100 text-stone-600" },
+  "in-progress": { label: "in progress", className: "bg-indigo-100 text-indigo-800" },
+  done: { label: "done", className: "bg-teal-100 text-teal-800" },
 };
 
-export function StatusPill({ status }: { status: string }) {
-  return (
-    <span className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-medium ${STATUS_LOOK[status] ?? STATUS_LOOK.todo}`}>
-      {status.replace("-", " ")}
-    </span>
-  );
+export function StatusPill({ status }: { status: Progress }) {
+  const look = PROGRESS_LOOK[status];
+  return <span className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-medium ${look.className}`}>{look.label}</span>;
 }
 
 /** Marks what a screen still lacks, so nobody mistakes a stub for the feature. */

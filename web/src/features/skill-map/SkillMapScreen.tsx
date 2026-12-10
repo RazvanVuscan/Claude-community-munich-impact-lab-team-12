@@ -1,14 +1,15 @@
 "use client";
 
-import { ParticipantOnly } from "@/components/ParticipantOnly";
 import { Card, LevelBadge, PageHeader, StubNote } from "@/components/ui";
 import { SKILL_AREAS, capabilitiesInArea } from "@/data/capabilities";
 import { growth, levelOf } from "@/domain/skill-map";
 import type { Participant } from "@/domain/team";
-import { useSlice } from "@/state/store";
+import { useSlice, useViewer } from "@/state/store";
 
 export function SkillMapScreen() {
-  return <ParticipantOnly>{(participant) => <SkillMap participant={participant} />}</ParticipantOnly>;
+  const { participant } = useViewer();
+  // AppShell opens this screen only in a participant's view.
+  return participant ? <SkillMap participant={participant} /> : null;
 }
 
 function SkillMap({ participant }: { participant: Participant }) {
@@ -38,10 +39,16 @@ function SkillMap({ participant }: { participant: Participant }) {
         title="Your skill map"
         intro="Each field is one capability. A level is backed by evidence, so the map shows what you have done."
         aside={
-          <label className="flex items-center gap-2 text-sm text-stone-600">
-            <input type="checkbox" checked={maps.shared} onChange={toggleShared} />
-            Share my map with the team
-          </label>
+          <div className="max-w-xs text-sm text-stone-600">
+            <label className="flex items-center gap-2">
+              <input type="checkbox" checked={maps.shared} onChange={toggleShared} />
+              Share my map with the team
+            </label>
+            <p className="mt-1 text-xs text-stone-500">
+              Shared or not, your map counts toward the team-level results for the L&amp;D manager and the provider.
+              Those results are meant to show the team as a whole, never you alone.
+            </p>
+          </div>
         }
       />
       <div className="grid gap-6 md:grid-cols-2">

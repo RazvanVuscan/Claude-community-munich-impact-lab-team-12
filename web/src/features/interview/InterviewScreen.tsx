@@ -2,21 +2,24 @@
 
 import Link from "next/link";
 import { ClaudeChat } from "@/components/ClaudeChat";
-import { ParticipantOnly } from "@/components/ParticipantOnly";
 import { Button, Card, PageHeader, StatusPill, StubNote } from "@/components/ui";
 import { DEMO_DATES } from "@/data/demo-clock";
 import { roleById } from "@/data/team";
 import type { ChatMessage } from "@/domain/chat";
 import { EMPTY_INTERVIEW } from "@/domain/interview";
+import { progressAfterActivity } from "@/domain/progress";
+import { EMPTY_PARTICIPANT_MAPS } from "@/domain/skill-map";
 import type { Participant } from "@/domain/team";
-import { useSlice } from "@/state/store";
+import { useSlice, useViewer } from "@/state/store";
 import { INTERVIEW_OPENING, interviewMockReply, interviewSystemPrompt } from "./prompts";
 
 /** Claude opens the interview, so a new conversation starts with this turn. */
 const OPENING_TURN: ChatMessage = { role: "assistant", content: INTERVIEW_OPENING, at: DEMO_DATES.interview };
 
 export function InterviewScreen() {
-  return <ParticipantOnly>{(participant) => <Interview participant={participant} />}</ParticipantOnly>;
+  const { participant } = useViewer();
+  // AppShell opens this screen only in a participant's view.
+  return participant ? <Interview participant={participant} /> : null;
 }
 
 function Interview({ participant }: { participant: Participant }) {
@@ -31,7 +34,7 @@ function Interview({ participant }: { participant: Participant }) {
       ...slice,
       byParticipant: {
         ...slice.byParticipant,
-        [participant.id]: { status: interview.status === "done" ? "done" : "in-progress", messages: next },
+        [participant.id]: { status: progressAfterActivity(interview.status), messages: next },
       },
     }));
 
@@ -42,7 +45,7 @@ function Interview({ participant }: { participant: Participant }) {
     }));
     // The baseline starts empty here; deriving it from the transcript is the interview workstream's job.
     updateMaps((slice) => {
-      const maps = slice.byParticipant[participant.id] ?? { shared: false, entry: null, current: null };
+      const maps = slice.byParticipant[participant.id] ?? EMPTY_PARTICIPANT_MAPS;
       return {
         ...slice,
         byParticipant: { ...slice.byParticipant, [participant.id]: { ...maps, entry: maps.entry ?? {}, current: maps.current ?? {} } },

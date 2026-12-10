@@ -3,17 +3,22 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
-import { NAV_ITEMS } from "@/app/navigation";
+import { NAV_ITEMS, canView } from "@/app/navigation";
 import { DEMO_PRESETS, type DemoPreset } from "@/data/presets";
 import { TEAM, roleById } from "@/data/team";
 import type { Viewer } from "@/domain/team";
 import { useDemoPreset, useViewer } from "@/state/store";
+import { Card } from "./ui";
 
-/** Header, navigation and the demo controls that stand in for real accounts. */
+/**
+ * Header, navigation and the demo controls that stand in for real accounts.
+ * It also guards every route: a screen the current view may not open shows a
+ * notice instead of its content.
+ */
 export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const { viewer } = useViewer();
-  const items = NAV_ITEMS.filter((item) => item.viewers.includes(viewer.kind));
+  const items = NAV_ITEMS.filter((item) => canView(item.href, viewer.kind));
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -43,8 +48,20 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
         </div>
       </header>
-      <main className="mx-auto w-full max-w-6xl flex-1 px-6 py-8">{children}</main>
+      <main className="mx-auto w-full max-w-6xl flex-1 px-6 py-8">
+        {canView(pathname, viewer.kind) ? children : <NotInThisView />}
+      </main>
     </div>
+  );
+}
+
+function NotInThisView() {
+  return (
+    <Card>
+      <p className="text-stone-600">
+        This screen is not part of the current view. Under &quot;View as&quot;, choose someone who can see it.
+      </p>
+    </Card>
   );
 }
 

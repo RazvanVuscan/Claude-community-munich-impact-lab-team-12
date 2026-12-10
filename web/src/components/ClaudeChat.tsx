@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import { streamChat } from "@/client/claude";
-import { chatMessage, type ChatMessage } from "@/domain/chat";
+import { chatMessage, type ChatMessage, type ChatTurn } from "@/domain/chat";
+import type { Effort } from "@/server/chat-protocol";
 import { Button } from "./ui";
 
 /**
@@ -20,14 +21,14 @@ export interface ClaudeChatProps {
   placeholder?: string;
   /** What Claude says in demo mode, given the conversation so far. */
   mockReply?: (messages: ChatMessage[]) => string;
-  effort?: "low" | "medium" | "high";
+  effort?: Effort;
   disabled?: boolean;
 }
 
 /** The API expects the first turn to come from the user. */
-function toApiMessages(messages: ChatMessage[]) {
-  const turns = messages.map(({ role, content }) => ({ role, content }));
-  return turns[0]?.role === "assistant" ? [{ role: "user" as const, content: "Please begin." }, ...turns] : turns;
+function toApiMessages(messages: ChatMessage[]): ChatTurn[] {
+  const turns: ChatTurn[] = messages.map(({ role, content }) => ({ role, content }));
+  return turns[0]?.role === "assistant" ? [{ role: "user", content: "Please begin." }, ...turns] : turns;
 }
 
 export function ClaudeChat(props: ClaudeChatProps) {

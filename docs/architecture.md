@@ -18,15 +18,15 @@ There is no database. State lives in the browser and is saved to `localStorage`,
 
 | Folder | Holds |
 | --- | --- |
-| `app/` | Routes. Each page only renders its feature's screen. `navigation.ts` lists the screens and who sees them. |
+| `app/` | Routes. Each page only renders its feature's screen. `navigation.ts` lists the screens and which views may open them. |
 | `app/api/claude/` | The server routes that call Claude. |
 | `features/<name>/` | One folder per feature: its screen, its prompts and anything only it needs. |
-| `domain/` | Types and pure functions, one file per feature slice. |
+| `domain/` | Types and pure functions, one file per feature slice, plus `chat.ts` and `progress.ts`, which several slices share. |
 | `data/` | Seeded demo data: the team, the skill map fields, the hackathon, and one seed file per slice. |
 | `state/` | The store: `app-state.ts` defines the state, `store.ts` the hooks. |
-| `server/` | `claude.ts`, the only module that talks to the Claude API. |
+| `server/` | `claude.ts`, the only module that talks to the Claude API, and `chat-protocol.ts`, the request types and wire format that `client/` and `components/` import as well. |
 | `client/` | Browser helpers that call the app's own routes. |
-| `components/` | Shared UI: the shell, the chat window and small building blocks. |
+| `components/` | Shared UI: the shell with its route guard, the chat window and small building blocks. |
 
 ## State
 
@@ -34,7 +34,21 @@ There is no database. State lives in the browser and is saved to `localStorage`,
 
 The skill map is the contract between the features. The interview writes the baseline to `skillMaps.byParticipant[id].entry`, the hackathon and the learning path add evidence to `current` with `withEvidence()` from `domain/skill-map.ts`, and the skill map and team screens only read. A level only moves up, and every level carries the evidence behind it.
 
+The seed data keeps to the same contract. Hackathon evidence on a map comes only from the fields that the participant's handed-in role tasks target, and each practice task targets a field that was still at level `open` after the hackathon.
+
 When the shape of `AppState` changes, raise `STATE_VERSION` in `state/app-state.ts`, so browsers drop saved state that no longer fits.
+
+## Who sees what
+
+Each entry in `NAV_ITEMS` in `app/navigation.ts` lists the views that may open its screen, and `canView()` there is the one rule built on that list. The menu, the home page and the route guard in `AppShell` all ask it, so a screen hidden from the menu is also closed to anyone who types its address. Participant screens can therefore rely on a participant being present.
+
+| Screen | Participant | Facilitator | L&D manager |
+| --- | --- | --- | --- |
+| Entry interview, skill map, learning path | own data only | no | no |
+| Hackathon, including how each role used Claude | yes | yes | no |
+| Team results | no | yes | yes |
+
+This follows the visibility rules of the problem statement. Whether the facilitator's view of the hackathon ends with the event is still open, and so is how team results stay anonymous in a team of five; both are listed in [todo.md](todo.md).
 
 ## Calling Claude
 
@@ -46,11 +60,11 @@ For answers the app has to act on, add a route under `app/api/<feature>/` that c
 
 The model is `claude-opus-5-5` unless `CLAUDE_MODEL` says otherwise. Requests opt into the server-side fallback, so a declined request is retried on another model.
 
-Without `ANTHROPIC_API_KEY`, or with `CLAUDE_MOCK=1`, the app runs in demo mode. The chat streams a scripted reply that the caller supplies as `mockReply`, and `askClaudeJson()` returns the `mock` value the caller passes. Every new Claude call should supply both, so that the demo never depends on the network.
+The API key goes into a `.env` file in the repository root, which git ignores. Next.js only reads env files inside `web/`, so `next.config.ts` loads the root file; a value that is already set, from the shell or from `web/.env.local`, wins. Without `ANTHROPIC_API_KEY` or `ANTHROPIC_AUTH_TOKEN`, or with `CLAUDE_MOCK=1`, the app runs in demo mode. The chat streams a scripted reply that the caller supplies as `mockReply`, and `askClaudeJson()` returns the `mock` value the caller passes. Every new Claude call should supply both, so that the demo never depends on the network.
 
 ## Where each workstream plugs in
 
-The four features can be built at the same time, because each one owns its folder and its slice.
+The five workstreams can run at the same time, because each one owns its folder and, where it has one, its slice. The team results screen has no slice of its own; it only reads the others.
 
 | Workstream | Route | Owns | Starting point |
 | --- | --- | --- | --- |
@@ -58,9 +72,10 @@ The four features can be built at the same time, because each one owns its folde
 | Hackathon cycle | `/hackathon` | `features/hackathon/`, `domain/hackathon.ts`, `data/hackathon.ts`, `data/seed-hackathon.ts` | One task per role and cycle works with Claude. The quiz data is seeded but not shown. |
 | Skill map | `/skill-map` | `features/skill-map/`, `domain/skill-map.ts`, `data/capabilities.ts`, `data/seed-skill-maps.ts` | Before and after levels render as a list. |
 | Learning path | `/learning-path` | `features/learning-path/`, `domain/learning-path.ts`, `data/seed-learning-path.ts` | Seeded tasks and feedback render as a list. |
+| Team results | `/team` | `features/team/` | Distributions per field, entry compared with today, from every map that exists. |
 
-To keep the four from colliding, a workstream changes only what it owns. In shared files, which are `components/`, `state/`, `server/`, `client/` and `app/navigation.ts`, it adds and does not rewrite. Something only one feature needs belongs in that feature's folder. A new server route goes under `app/api/<feature>/`.
+To keep the workstreams from colliding, each one changes only what it owns. The home page in `features/home/` belongs to the shell, together with the shared files in `components/`, `state/`, `server/`, `client/`, `domain/chat.ts`, `domain/progress.ts` and `app/navigation.ts`; in those, a workstream adds and does not rewrite. Something only one feature needs belongs in that feature's folder. A new server route goes under `app/api/<feature>/`.
 
 ## Deploying
 
-The app deploys to Vercel, or to any host that runs Next.js, with `web` as the root directory and `ANTHROPIC_API_KEY` set as an environment variable. The chat route has no login in front of it, so anyone who knows the address of a public deployment can spend the key's budget. For the demo, run it locally or keep the address private.
+The app deploys to Vercel, or to any host that runs Next.js, with `web` as the root directory and `ANTHROPIC_API_KEY` set as an environment variable of the host instead of a `.env` file. The chat route has no login in front of it, so anyone who knows the address of a public deployment can spend the key's budget. For the demo, run it locally or keep the address private.

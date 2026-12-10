@@ -6,6 +6,7 @@ import { Button, Card, PageHeader, StatusPill, StubNote } from "@/components/ui"
 import { HACKATHON } from "@/data/hackathon";
 import { TEAM, roleById } from "@/data/team";
 import { promptCount, type Cycle, type RoleTask, type TaskRun } from "@/domain/hackathon";
+import { progressAfterActivity } from "@/domain/progress";
 import type { Participant } from "@/domain/team";
 import { useSlice, useViewer } from "@/state/store";
 import { taskMockReply, taskSystemPrompt } from "./prompts";
@@ -28,8 +29,9 @@ export function HackathonScreen() {
       </div>
       <div className="grid gap-6 lg:grid-cols-3">
         <LearningUnitCard cycle={cycle} />
-        <div className="lg:col-span-2">
-          {participant ? <MyTask participant={participant} cycle={cycle} /> : <TeamUsage cycle={cycle} />}
+        <div className="space-y-6 lg:col-span-2">
+          {participant ? <MyTask participant={participant} cycle={cycle} /> : null}
+          <TeamUsage cycle={cycle} />
         </div>
       </div>
       <StubNote>
@@ -59,7 +61,7 @@ function MyTask({ participant, cycle }: { participant: Participant; cycle: Cycle
   const [hackathon, update] = useSlice("hackathon");
   const task = cycle.tasks.find((t) => t.roleId === participant.roleId);
   if (!task) return <Card>No task for this role in this cycle.</Card>;
-  const run: TaskRun = hackathon.taskRuns[task.id] ?? { taskId: task.id, participantId: participant.id, status: "todo", messages: [], output: null };
+  const run: TaskRun = hackathon.taskRuns[task.id] ?? { taskId: task.id, participantId: participant.id, status: "not-started", messages: [], output: null };
   const role = roleById(participant.roleId);
   const saveRun = (change: Partial<TaskRun>) =>
     update((slice) => ({ ...slice, taskRuns: { ...slice.taskRuns, [task.id]: { ...run, ...change } } }));
@@ -78,7 +80,7 @@ function MyTask({ participant, cycle }: { participant: Participant; cycle: Cycle
       <ClaudeChat
         system={taskSystemPrompt(participant, role, task)}
         messages={run.messages}
-        onMessagesChange={(messages) => saveRun({ messages, status: run.status === "done" ? "done" : "in-progress" })}
+        onMessagesChange={(messages) => saveRun({ messages, status: progressAfterActivity(run.status) })}
         mockReply={() => taskMockReply(task)}
         placeholder="Brief Claude on your task"
       />
@@ -95,7 +97,10 @@ function MyTask({ participant, cycle }: { participant: Participant; cycle: Cycle
   );
 }
 
-/** The facilitator's view: how each role is using Claude in this cycle. */
+/**
+ * How each role is using Claude in this cycle. Hackathon work is shared team
+ * work, so the team and the facilitator see this view; the L&D manager does not.
+ */
 function TeamUsage({ cycle }: { cycle: Cycle }) {
   const [hackathon] = useSlice("hackathon");
   const taskOf = (roleId: string): RoleTask | undefined => cycle.tasks.find((t) => t.roleId === roleId);
@@ -118,7 +123,7 @@ function TeamUsage({ cycle }: { cycle: Cycle }) {
                 <td className="py-2">{roleById(p.roleId)?.label}</td>
                 <td className="py-2">{task?.title}</td>
                 <td className="py-2">
-                  <StatusPill status={(task && hackathon.taskRuns[task.id]?.status) ?? "todo"} />
+                  <StatusPill status={(task && hackathon.taskRuns[task.id]?.status) ?? "not-started"} />
                 </td>
                 <td className="py-2 text-right tabular-nums">{promptCount(hackathon, p.id)}</td>
               </tr>

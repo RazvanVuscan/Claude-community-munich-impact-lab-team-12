@@ -43,6 +43,9 @@ export interface ParticipantMaps {
   current: SkillMap | null;
 }
 
+/** A participant before the entry interview: no map yet, and private. */
+export const EMPTY_PARTICIPANT_MAPS: ParticipantMaps = { shared: false, entry: null, current: null };
+
 export interface SkillMapsState {
   byParticipant: Record<string, ParticipantMaps>;
 }
@@ -62,7 +65,8 @@ export function growth(entry: SkillMap | null, current: SkillMap | null, capabil
 
 /**
  * Returns a copy of the map with one more piece of evidence on a capability.
- * The level only ever moves up, because evidence shows what a person has done.
+ * A level only ever moves up: evidence records what a person has done, and
+ * that does not expire.
  */
 export function withEvidence(
   map: SkillMap | null,
@@ -77,13 +81,16 @@ export function withEvidence(
 
 /**
  * Team-level result: how many people sit at each level for a capability.
- * It is built from every map, shared or not, and never names a person.
+ * It is built from every map, shared or not, and never names a person. A
+ * participant without a map yet is left out rather than counted as "open".
  */
 export function teamDistribution(
   maps: Array<SkillMap | null>,
   capabilityId: string,
 ): Record<SkillLevel, number> {
   const counts: Record<SkillLevel, number> = { open: 0, tried: 0, solid: 0, strong: 0 };
-  for (const map of maps) counts[levelOf(map, capabilityId)] += 1;
+  for (const map of maps) {
+    if (map) counts[levelOf(map, capabilityId)] += 1;
+  }
   return counts;
 }

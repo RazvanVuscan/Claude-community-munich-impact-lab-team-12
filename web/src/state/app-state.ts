@@ -11,7 +11,7 @@ import { seedSkillMaps } from "@/data/seed-skill-maps";
 import { LEAD_PARTICIPANT_ID } from "@/data/team";
 
 /** Raise this when the shape of AppState changes, so stale saved state is dropped. */
-export const STATE_VERSION = 1;
+export const STATE_VERSION = 2;
 
 /**
  * Everything the prototype remembers. Each feature owns one slice and its

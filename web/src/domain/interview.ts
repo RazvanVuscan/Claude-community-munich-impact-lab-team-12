@@ -1,10 +1,9 @@
 import type { ChatMessage } from "./chat";
+import type { Progress } from "./progress";
 
 /** The entry interview is a short chat with Claude that produces the first skill map. */
-export type InterviewStatus = "not-started" | "in-progress" | "done";
-
 export interface Interview {
-  status: InterviewStatus;
+  status: Progress;
   messages: ChatMessage[];
 }
 

@@ -1,6 +1,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import type { z } from "zod";
+import type { ClaudeRequest } from "./chat-protocol";
 
 /**
  * The one place that talks to the Claude API. Route handlers call these
@@ -13,20 +14,6 @@ export const CLAUDE_MODEL = process.env.CLAUDE_MODEL ?? "claude-opus-5-5";
 
 /** Opts into a server-side retry on another model if the first one declines. */
 const FALLBACK_BETA = "server-side-fallback-2026-07-01";
-
-export type Effort = "low" | "medium" | "high";
-
-export interface ClaudeTurn {
-  role: "user" | "assistant";
-  content: string;
-}
-
-export interface ClaudeRequest {
-  system: string;
-  messages: ClaudeTurn[];
-  /** Low keeps a chat snappy; raise it when the answer needs more thought. */
-  effort?: Effort;
-}
 
 export function claudeIsLive(): boolean {
   if (process.env.CLAUDE_MOCK === "1") return false;
@@ -49,6 +36,18 @@ export function describeClaudeError(error: unknown): string {
   return error instanceof Error ? error.message : "Unknown error while calling Claude.";
 }
 
+/** The settings every Claude call shares; each caller adds its own output_config. */
+function baseParams(request: ClaudeRequest) {
+  return {
+    model: CLAUDE_MODEL,
+    max_tokens: 16000,
+    betas: [FALLBACK_BETA],
+    fallbacks: "default" as const,
+    system: request.system,
+    messages: request.messages,
+  };
+}
+
 const REFUSAL_NOTE = "Claude declined to answer this request.";
 
 /**
@@ -57,13 +56,8 @@ const REFUSAL_NOTE = "Claude declined to answer this request.";
  */
 export async function* streamClaudeText(request: ClaudeRequest): AsyncGenerator<string> {
   const stream = getClient().beta.messages.stream({
-    model: CLAUDE_MODEL,
-    max_tokens: 16000,
-    betas: [FALLBACK_BETA],
-    fallbacks: "default",
+    ...baseParams(request),
     output_config: { effort: request.effort ?? "low" },
-    system: request.system,
-    messages: request.messages,
   });
   for await (const event of stream) {
     if (event.type === "content_block_delta" && event.delta.type === "text_delta") {
@@ -84,13 +78,8 @@ export async function askClaudeJson<Schema extends z.ZodType>(
 ): Promise<{ data: z.infer<Schema>; live: boolean }> {
   if (!claudeIsLive()) return { data: request.mock, live: false };
   const message = await getClient().beta.messages.parse({
-    model: CLAUDE_MODEL,
-    max_tokens: 16000,
-    betas: [FALLBACK_BETA],
-    fallbacks: "default",
+    ...baseParams(request),
     output_config: { effort: request.effort ?? "medium", format: betaZodOutputFormat(request.schema) },
-    system: request.system,
-    messages: request.messages,
   });
   if (message.stop_reason === "refusal") throw new Error(REFUSAL_NOTE);
   if (message.parsed_output == null) throw new Error("Claude's answer did not match the expected shape.");

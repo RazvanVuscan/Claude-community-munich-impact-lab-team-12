@@ -1,20 +1,31 @@
-import { SKILL_LEVELS, type Evidence, type ParticipantMaps, type SkillMap, type SkillMapsState } from "@/domain/skill-map";
+import {
+  SKILL_LEVELS,
+  levelIndex,
+  levelOf,
+  withEvidence,
+  type Evidence,
+  type ParticipantMaps,
+  type SkillLevel,
+  type SkillMap,
+  type SkillMapsState,
+} from "@/domain/skill-map";
+import type { Participant } from "@/domain/team";
 import { CAPABILITIES } from "./capabilities";
 import { DEMO_DATES } from "./demo-clock";
+import { HACKATHON } from "./hackathon";
 import { LEAD_PARTICIPANT_ID, TEAM } from "./team";
 import type { DemoPreset } from "./presets";
 
 /**
- * Levels per participant, in the order of CAPABILITIES, as indexes into
- * SKILL_LEVELS (0 open, 1 tried, 2 solid, 3 strong). The first row is the
- * baseline from the entry interview, the second the map after the hackathon.
+ * Entry levels per participant from the entry interview, in the order of
+ * CAPABILITIES, as indexes into SKILL_LEVELS (0 open, 1 tried, 2 solid, 3 strong).
  */
-const LEVELS: Record<string, { entry: number[]; after: number[] }> = {
-  "p-mara": { entry: [1, 0, 1, 1, 0, 0, 0, 0, 0, 0, 1, 0], after: [2, 1, 2, 2, 1, 2, 2, 1, 1, 0, 1, 0] },
-  "p-jonas": { entry: [2, 1, 2, 2, 1, 1, 0, 0, 0, 1, 2, 1], after: [3, 2, 2, 3, 1, 2, 2, 1, 2, 1, 2, 1] },
-  "p-aylin": { entry: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], after: [2, 2, 1, 1, 0, 1, 2, 0, 1, 0, 0, 0] },
-  "p-tomasz": { entry: [1, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0], after: [2, 0, 1, 2, 2, 2, 2, 1, 0, 0, 0, 0] },
-  "p-sophie": { entry: [1, 1, 0, 1, 2, 1, 0, 0, 0, 0, 1, 0], after: [2, 1, 2, 1, 3, 2, 2, 0, 0, 1, 1, 0] },
+const ENTRY_LEVELS: Record<string, number[]> = {
+  "p-mara": [1, 0, 1, 1, 0, 0, 0, 0, 0, 0, 1, 0],
+  "p-jonas": [2, 1, 2, 2, 0, 1, 0, 0, 0, 0, 2, 1],
+  "p-aylin": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+  "p-tomasz": [1, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0],
+  "p-sophie": [1, 1, 0, 1, 2, 1, 0, 0, 0, 0, 1, 0],
 };
 
 const INTERVIEW_EVIDENCE = [
@@ -29,19 +40,34 @@ function evidence(source: Evidence["source"], text: string): Evidence {
   return { source, text, at };
 }
 
-function buildMap(levels: number[], baseline: number[] | null): SkillMap {
+function entryMap(participantId: string): SkillMap {
   const map: SkillMap = {};
   CAPABILITIES.forEach((capability, i) => {
-    const level = levels[i];
-    if (level === 0) return;
-    const items: Evidence[] = [];
-    const before = baseline ? baseline[i] : level;
-    if (before > 0) items.push(evidence("interview", INTERVIEW_EVIDENCE[before]));
-    if (baseline && level > before) {
-      items.push(evidence("hackathon", `Showed "${capability.label.toLowerCase()}" in a hackathon task and handed in the result.`));
-    }
-    map[capability.id] = { level: SKILL_LEVELS[level], evidence: items };
+    const level = ENTRY_LEVELS[participantId][i];
+    if (level > 0) map[capability.id] = { level: SKILL_LEVELS[level], evidence: [evidence("interview", INTERVIEW_EVIDENCE[level])] };
   });
+  return map;
+}
+
+function oneLevelUp(level: SkillLevel): SkillLevel {
+  return SKILL_LEVELS[Math.min(levelIndex(level) + 1, SKILL_LEVELS.length - 1)];
+}
+
+/**
+ * The map once the hackathon is over. Every role task the participant handed
+ * in adds evidence to exactly the fields that task targets, so the map never
+ * claims more than the tasks show. In the demo data each such piece of
+ * evidence moves the field up one level.
+ */
+export function seededMapAfterHackathon(participant: Participant): SkillMap {
+  const tasks = HACKATHON.cycles.flatMap((cycle) => cycle.tasks).filter((task) => task.roleId === participant.roleId);
+  let map = entryMap(participant.id);
+  for (const task of tasks) {
+    for (const capabilityId of task.capabilityIds) {
+      const proof = evidence("hackathon", `Handed in "${task.title}" in the hackathon: ${task.deliverable.toLowerCase()}.`);
+      map = withEvidence(map, capabilityId, proof, oneLevelUp(levelOf(map, capabilityId)));
+    }
+  }
   return map;
 }
 
@@ -53,15 +79,14 @@ function buildMap(levels: number[], baseline: number[] | null): SkillMap {
 export function seedSkillMaps(preset: DemoPreset): SkillMapsState {
   const byParticipant: Record<string, ParticipantMaps> = {};
   for (const participant of TEAM.participants) {
-    const levels = LEVELS[participant.id];
-    const entry = buildMap(levels.entry, null);
+    const entry = entryMap(participant.id);
     if (preset === "start") {
       const isLead = participant.id === LEAD_PARTICIPANT_ID;
       byParticipant[participant.id] = { shared: false, entry: isLead ? null : entry, current: isLead ? null : entry };
     } else {
       // Two teammates chose to share their map with the team.
       const shared = participant.id === "p-jonas" || participant.id === "p-sophie";
-      byParticipant[participant.id] = { shared, entry, current: buildMap(levels.after, levels.entry) };
+      byParticipant[participant.id] = { shared, entry, current: seededMapAfterHackathon(participant) };
     }
   }
   return { byParticipant };

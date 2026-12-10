@@ -1,4 +1,5 @@
 import type { ChatMessage } from "./chat";
+import type { Progress } from "./progress";
 import type { RoleId } from "./team";
 
 /**
@@ -51,13 +52,11 @@ export interface Hackathon {
   cycles: Cycle[];
 }
 
-export type TaskStatus = "todo" | "in-progress" | "done";
-
 /** One participant's work on one role task, including every turn with Claude. */
 export interface TaskRun {
   taskId: string;
   participantId: string;
-  status: TaskStatus;
+  status: Progress;
   messages: ChatMessage[];
   /** The deliverable the participant handed in. */
   output: string | null;
@@ -69,14 +68,6 @@ export interface HackathonState {
   taskRuns: Record<string, TaskRun>;
   /** Cycle id to participant id to the chosen option index. */
   quizAnswers: Record<string, Record<string, number>>;
-}
-
-export function findTask(hackathon: Hackathon, taskId: string): RoleTask | undefined {
-  return hackathon.cycles.flatMap((cycle) => cycle.tasks).find((task) => task.id === taskId);
-}
-
-export function tasksForRole(hackathon: Hackathon, roleId: RoleId): RoleTask[] {
-  return hackathon.cycles.flatMap((cycle) => cycle.tasks).filter((task) => task.roleId === roleId);
 }
 
 /** How many prompts a participant sent to Claude during the hackathon. */

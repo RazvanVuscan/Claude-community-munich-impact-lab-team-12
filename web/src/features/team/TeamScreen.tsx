@@ -4,7 +4,7 @@ import { Card, PageHeader, StubNote } from "@/components/ui";
 import { CAPABILITIES } from "@/data/capabilities";
 import { TEAM } from "@/data/team";
 import { promptCount } from "@/domain/hackathon";
-import { completion } from "@/domain/learning-path";
+import { completionPercent } from "@/domain/learning-path";
 import { SKILL_LEVELS, teamDistribution } from "@/domain/skill-map";
 import { useAppState } from "@/state/store";
 
@@ -14,6 +14,7 @@ export function TeamScreen() {
   const ids = TEAM.participants.map((p) => p.id);
   const entryMaps = ids.map((id) => state.skillMaps.byParticipant[id]?.entry ?? null);
   const currentMaps = ids.map((id) => state.skillMaps.byParticipant[id]?.current ?? null);
+  const mapped = (maps: Array<unknown>) => `${maps.filter(Boolean).length} of ${ids.length} maps`;
   const prompts = ids.reduce((sum, id) => sum + promptCount(state.hackathon, id), 0);
   const runs = Object.values(state.hackathon.taskRuns);
   const practice = ids.flatMap((id) => state.learningPath.byParticipant[id] ?? []);
@@ -21,7 +22,7 @@ export function TeamScreen() {
     ["Team members", String(ids.length)],
     ["Hackathon tasks handed in", `${runs.filter((r) => r.status === "done").length} of ${runs.length}`],
     ["Prompts to Claude in the hackathon", String(prompts)],
-    ["Practice tasks done", `${Math.round(completion(practice) * 100)}%`],
+    ["Practice tasks done", `${completionPercent(practice)}%`],
   ];
 
   return (
@@ -36,6 +37,9 @@ export function TeamScreen() {
         ))}
       </div>
       <Card title="People per level, entry interview compared with today">
+        <p className="mb-2 text-sm text-stone-500">
+          Built from {mapped(entryMaps)} at entry and {mapped(currentMaps)} today. Anyone without a map yet is left out.
+        </p>
         <table className="w-full text-left text-sm">
           <thead className="text-stone-500">
             <tr>
