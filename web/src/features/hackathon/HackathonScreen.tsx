@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { ClaudeChat } from "@/components/ClaudeChat";
 import { Button, Card, PageHeader, StatusPill, StubNote } from "@/components/ui";
@@ -9,8 +10,6 @@ import { TEAM, roleById } from "@/data/team";
 import { promptCount, runOf, withRun, type RoleTask, type TaskRun } from "@/domain/hackathon";
 import { statusAfterActivity } from "@/domain/work-status";
 import type { Participant } from "@/domain/team";
-import { ACTIVE_TEMPLATE_ID, templateById, TEMPLATES } from "@/features/templates/catalogue";
-import type { HackathonTemplate } from "@/features/templates/types";
 import { updateState, useSlice, useViewer } from "@/state/store";
 import {
   DAY_BLOCKS,
@@ -23,11 +22,9 @@ import {
   dayCycleById,
   type DayCycle,
 } from "./day-structure";
-import { dayTask } from "./day-tasks";
+import { ACTIVE_TEMPLATE, dayTask } from "./day-tasks";
 import { handInRoleTask } from "./hand-in";
 import { taskMockReply, taskSystemPrompt } from "./prompts";
-
-const TEMPLATE: HackathonTemplate = templateById(ACTIVE_TEMPLATE_ID) ?? TEMPLATES[0];
 
 export function HackathonScreen() {
   const { participant } = useViewer();
@@ -36,11 +33,18 @@ export function HackathonScreen() {
   // the team's current cycle, which arrives after hydration from saved state.
   const [pickedCycleId, setCycleId] = useState<string | null>(null);
   const cycle = dayCycleById(pickedCycleId ?? hackathon.currentCycleId) ?? DAY_CYCLES[0];
+  // The sync always runs after the team's current cycle, whichever cycle the viewer is looking at.
+  const teamCycle = dayCycleById(hackathon.currentCycleId) ?? DAY_CYCLES[0];
 
   return (
     <>
       <PageHeader title={HACKATHON.challenge.title} intro={HACKATHON.challenge.pitch} />
       <DayStrip current={cycle} onSelect={setCycleId} />
+      <p className="-mt-3 mb-6 text-sm">
+        <Link href="/hackathon/sync" className="font-medium text-indigo-700 hover:underline">
+          {teamCycle.closeLabel} after cycle {teamCycle.number}: run the {teamCycle.close}-minute session
+        </Link>
+      </p>
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="space-y-6">
           <LearningUnitCard cycle={cycle} participant={participant} />
@@ -48,7 +52,7 @@ export function HackathonScreen() {
         </div>
         <div className="space-y-6 lg:col-span-2">
           <SliceCard cycle={cycle} participant={participant} />
-          {participant ? <MyTask participant={participant} task={dayTask(TEMPLATE, cycle, participant.roleId)} cycle={cycle} /> : null}
+          {participant ? <MyTask participant={participant} task={dayTask(ACTIVE_TEMPLATE, cycle, participant.roleId)} cycle={cycle} /> : null}
           <TeamUsage cycle={cycle} />
         </div>
       </div>
@@ -126,7 +130,7 @@ function LearningUnitCard({ cycle, participant }: { cycle: DayCycle; participant
 
 /** What the team builds in this cycle, and for fan-out cycles what each role builds. */
 function SliceCard({ cycle, participant }: { cycle: DayCycle; participant: Participant | null }) {
-  const slices = TEMPLATE.slices;
+  const slices = ACTIVE_TEMPLATE.slices;
   const slice = slices.cycles[cycle.number - 1];
   const mine = participant ? SLICE_ROLE_OF[participant.roleId] : null;
   const roleRows = cycle.number === 3 ? slices.roleSplit : cycle.number >= 4 && cycle.number <= 5 ? slices.firstVersions : null;
@@ -251,7 +255,7 @@ function TeamUsage({ cycle }: { cycle: DayCycle }) {
         </thead>
         <tbody>
           {TEAM.participants.map((p) => {
-            const task = dayTask(TEMPLATE, cycle, p.roleId);
+            const task = dayTask(ACTIVE_TEMPLATE, cycle, p.roleId);
             return (
               <tr key={p.id} className="border-t border-stone-100">
                 <td className="py-2">{roleById(p.roleId)?.label}</td>

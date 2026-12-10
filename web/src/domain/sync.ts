@@ -1,0 +1,155 @@
+import type { ParticipantId, RoleId } from "./team";
+
+/**
+ * The sync: the ten-minute integration session between two hackathon cycles,
+ * and the shared build it fills. Types and pure state changes only; what the
+ * sync shows and generates lives in `features/hackathon/sync/`.
+ */
+
+/**
+ * Phase 1 (cycles 1 to 3, whole team together) gets a short review, phase 2
+ * (cycles 4 and 5, fan-out) the full sync, and after cycle 6 the sync becomes
+ * the demo dry run.
+ */
+export type SyncKind = "review" | "full" | "dry-run";
+
+/** One person's result as shown in step 1. */
+export interface ShownResult {
+  participantId: ParticipantId;
+  taskId: string;
+  output: string;
+  claudeDid: string;
+  selfDid: string;
+  /** True when the logged run shows the participant correcting Claude's draft. */
+  correctedClaude: boolean;
+  /** True when the platform filled it from seed data because no result was handed in. */
+  seeded: boolean;
+}
+
+/** "I need X from Y", named in step 2. */
+export interface Dependency {
+  id: string;
+  fromParticipantId: ParticipantId;
+  toRoleId: RoleId;
+  need: string;
+}
+
+/** Two parts of the build that contradict each other. */
+export interface Conflict {
+  id: string;
+  roleIds: [RoleId, RoleId];
+  text: string;
+}
+
+export type Verdict = "accepted" | "rework" | "dropped";
+
+/** The team's current decision on one shown result. */
+export interface Decision {
+  participantId: ParticipantId;
+  verdict: Verdict;
+  /** Required for an accepted result: the person who approves the merge. */
+  approverId: ParticipantId | null;
+  /** Set once the approver has approved Claude's merge draft. */
+  mergedAt: string | null;
+  decidedAt: string;
+}
+
+/** One line of the decision log; the log only grows, so changed decisions stay visible. */
+export interface DecisionLogEntry {
+  at: string;
+  participantId: ParticipantId;
+  verdict: Verdict;
+  approverId: ParticipantId | null;
+  /** True for the approver's merge, false for a verdict or approver change. */
+  merged: boolean;
+}
+
+/** One entry of the shared build: an accepted, approved result. */
+export interface BuildEntry {
+  cycleId: string;
+  participantId: ParticipantId;
+  text: string;
+  approverId: ParticipantId;
+  mergedAt: string;
+}
+
+export interface NextTask {
+  roleId: RoleId;
+  items: string[];
+  done: string;
+}
+
+export interface SyncRecord {
+  cycleId: string;
+  kind: SyncKind;
+  stepIndex: number;
+  startedAt: string | null;
+  stepStartedAt: string | null;
+  /** Who presents in step 1, as an index into `shown`. */
+  spotlight: number;
+  spotlightStartedAt: string | null;
+  shown: ShownResult[];
+  dependencies: Dependency[];
+  conflicts: Conflict[];
+  decisions: Record<ParticipantId, Decision>;
+  log: DecisionLogEntry[];
+  nextTasks: NextTask[];
+  confirmedAt: string | null;
+  /** Set when the facilitator starts the next cycle; the sync is read-only from then on. */
+  closedAt: string | null;
+}
+
+/** Saved syncs per cycle and the team's shared build across all cycles. */
+export interface SyncState {
+  records: Record<string, SyncRecord>;
+  sharedBuild: BuildEntry[];
+}
+
+/** Changes one sync record; screens get it bound to the record they show. */
+export type ChangeRecord = (change: (record: SyncRecord) => SyncRecord) => void;
+
+function withoutBuildEntry(build: BuildEntry[], cycleId: string, participantId: ParticipantId): BuildEntry[] {
+  return build.filter((e) => !(e.cycleId === cycleId && e.participantId === participantId));
+}
+
+/**
+ * Records a verdict or approver change. Any change takes the result back out
+ * of the shared build, because the build holds approved results only and the
+ * approval was for the old decision.
+ */
+export function withDecision(
+  sync: SyncState,
+  cycleId: string,
+  participantId: ParticipantId,
+  change: { verdict: Verdict; approverId: ParticipantId | null },
+  at: string,
+): SyncState {
+  const record = sync.records[cycleId];
+  if (!record) return sync;
+  const decision: Decision = { participantId, ...change, mergedAt: null, decidedAt: at };
+  const entry: DecisionLogEntry = { at, participantId, ...change, merged: false };
+  return {
+    records: {
+      ...sync.records,
+      [cycleId]: { ...record, decisions: { ...record.decisions, [participantId]: decision }, log: [...record.log, entry] },
+    },
+    sharedBuild: withoutBuildEntry(sync.sharedBuild, cycleId, participantId),
+  };
+}
+
+/** The approver approves Claude's merge draft: only this adds a result to the shared build. */
+export function withMerge(sync: SyncState, cycleId: string, participantId: ParticipantId, text: string, at: string): SyncState {
+  const record = sync.records[cycleId];
+  const decision = record?.decisions[participantId];
+  if (!record || decision?.verdict !== "accepted" || !decision.approverId || decision.mergedAt) return sync;
+  const merged: Decision = { ...decision, mergedAt: at };
+  const entry: DecisionLogEntry = { at, participantId, verdict: "accepted", approverId: decision.approverId, merged: true };
+  const buildEntry: BuildEntry = { cycleId, participantId, text, approverId: decision.approverId, mergedAt: at };
+  return {
+    records: {
+      ...sync.records,
+      [cycleId]: { ...record, decisions: { ...record.decisions, [participantId]: merged }, log: [...record.log, entry] },
+    },
+    sharedBuild: [...withoutBuildEntry(sync.sharedBuild, cycleId, participantId), buildEntry],
+  };
+}
